@@ -11,8 +11,10 @@ pub fn first_and_last(names: Vec<String>) -> Option<(String, String)> {
     if names.is_empty() {
         return None;
     }
-    let first = names[0];
-    let last = names[names.len() - 1];
+    // We own `names`, so we can turn it into an iterator of owned Strings.
+    let mut it = names.into_iter();
+    let first = it.next()?;
+    let last = it.last().unwrap_or_else(|| first.clone());
     Some((first, last))
 }
 

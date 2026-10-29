@@ -29,19 +29,34 @@ pub async fn fake_fetch(url: &str, delay_ms: u64) -> String {
 /// await the handles in order. Spawned futures must be `'static`, so give
 /// each task an owned `String`.
 pub async fn fetch_all(urls: &[(&str, u64)]) -> Vec<String> {
-    todo!("implement me")
+    let handles: Vec<_> = urls
+        .iter()
+        .map(|(url, delay)| {
+            let url = url.to_string();
+            let delay = *delay;
+            tokio::spawn(async move { fake_fetch(&url, delay).await })
+        })
+        .collect();
+    let mut out = Vec::with_capacity(handles.len());
+    for h in handles {
+        out.push(h.await.expect("task panicked"));
+    }
+    out
 }
 
 /// Like `fake_fetch`, but gives up after `limit`, returning `None`.
 /// Hint: `tokio::time::timeout(limit, fut).await` returns a `Result`.
 pub async fn fetch_with_timeout(url: &str, delay_ms: u64, limit: Duration) -> Option<String> {
-    todo!("implement me")
+    tokio::time::timeout(limit, fake_fetch(url, delay_ms)).await.ok()
 }
 
 /// Returns whichever fetch finishes first. The loser is cancelled simply by
 /// being dropped. Use `tokio::select!`.
 pub async fn race(a: (&str, u64), b: (&str, u64)) -> String {
-    todo!("implement me")
+    tokio::select! {
+        r = fake_fetch(a.0, a.1) => r,
+        r = fake_fetch(b.0, b.1) => r,
+    }
 }
 
 /// Fetches all urls with at most `max_in_flight` running at once, results in
@@ -55,7 +70,26 @@ pub async fn fetch_limited(
     peak: Arc<std::sync::atomic::AtomicUsize>,
 ) -> Vec<String> {
     use std::sync::atomic::Ordering::SeqCst;
-    todo!("implement me")
+    let sem = Arc::new(Semaphore::new(max_in_flight));
+    let mut set = JoinSet::new();
+    for (i, (url, delay)) in urls.iter().enumerate() {
+        let (url, delay) = (url.to_string(), *delay);
+        let (sem, in_flight, peak) = (sem.clone(), in_flight.clone(), peak.clone());
+        set.spawn(async move {
+            let _permit = sem.acquire_owned().await.expect("semaphore closed");
+            let now = in_flight.fetch_add(1, SeqCst) + 1;
+            peak.fetch_max(now, SeqCst);
+            let r = fake_fetch(&url, delay).await;
+            in_flight.fetch_sub(1, SeqCst);
+            (i, r)
+        });
+    }
+    let mut out = vec![String::new(); urls.len()];
+    while let Some(res) = set.join_next().await {
+        let (i, r) = res.expect("task panicked");
+        out[i] = r;
+    }
+    out
 }
 
 // ---------------------------------------------------------------------------
@@ -80,16 +114,30 @@ impl CounterHandle {
     /// plain `u64` (no locks) and loops on `rx.recv().await`, ending when
     /// every handle has been dropped.
     pub fn spawn() -> CounterHandle {
-        todo!("implement me")
+        let (tx, mut rx) = mpsc::channel(32);
+        tokio::spawn(async move {
+            let mut total: u64 = 0;
+            while let Some(msg) = rx.recv().await {
+                match msg {
+                    CounterMsg::Add(n) => total += n,
+                    CounterMsg::Get { reply } => {
+                        let _ = reply.send(total);
+                    }
+                }
+            }
+        });
+        CounterHandle { tx }
     }
 
     pub async fn add(&self, n: u64) {
-        todo!("implement me")
+        self.tx.send(CounterMsg::Add(n)).await.expect("actor stopped");
     }
 
     /// "Ask" pattern: send a oneshot sender, await the reply.
     pub async fn get(&self) -> u64 {
-        todo!("implement me")
+        let (reply, rx) = oneshot::channel();
+        self.tx.send(CounterMsg::Get { reply }).await.expect("actor stopped");
+        rx.await.expect("actor dropped the reply")
     }
 }
 
@@ -108,7 +156,17 @@ pub type Store = Arc<Mutex<HashMap<String, String>>>;
 /// Executes one command against the store and returns the response line
 /// (without the trailing newline).
 pub async fn execute(store: &Store, line: &str) -> String {
-    todo!("implement me")
+    let words: Vec<&str> = line.split_whitespace().collect();
+    let mut map = store.lock().await;
+    match words.as_slice() {
+        ["SET", k, v] => {
+            map.insert(k.to_string(), v.to_string());
+            "OK".into()
+        }
+        ["GET", k] => map.get(*k).map_or_else(|| "NOT_FOUND".into(), |v| format!("VALUE {v}")),
+        ["RM", k] => map.remove(*k).map_or_else(|| "NOT_FOUND".into(), |_| "OK".into()),
+        _ => "ERR unknown command".into(),
+    }
 }
 
 /// Serves one client until it disconnects: read lines with
@@ -116,13 +174,28 @@ pub async fn execute(store: &Store, line: &str) -> String {
 /// `stream.into_split()` so you can read and write), `execute` each,
 /// write the response plus `\n`.
 pub async fn handle_client(stream: TcpStream, store: Store) -> std::io::Result<()> {
-    todo!("implement me")
+    let (read, mut write) = stream.into_split();
+    let mut lines = BufReader::new(read).lines();
+    while let Some(line) = lines.next_line().await? {
+        let response = execute(&store, &line).await;
+        write.write_all(response.as_bytes()).await?;
+        write.write_all(b"\n").await?;
+    }
+    Ok(())
 }
 
 /// Accepts connections forever, spawning one task per client, all sharing
 /// one store.
 pub async fn serve(listener: TcpListener, store: Store) -> std::io::Result<()> {
-    todo!("implement me")
+    loop {
+        let (stream, _addr) = listener.accept().await?;
+        let store = store.clone();
+        tokio::spawn(async move {
+            if let Err(e) = handle_client(stream, store).await {
+                eprintln!("client error: {e}");
+            }
+        });
+    }
 }
 
 #[cfg(test)]

@@ -18,9 +18,12 @@ use serde::{Deserialize, Serialize};
 // ---------------------------------------------------------------------------
 
 macro_rules! hashmap {
-    ($($t:tt)*) => {
-        todo!("implement me")
-    };
+    ($($k:expr => $v:expr),* $(,)?) => {{
+        #[allow(unused_mut)] // `hashmap!{}` never inserts
+        let mut m = ::std::collections::HashMap::new();
+        $( m.insert($k, $v); )*
+        m
+    }};
 }
 
 // ---------------------------------------------------------------------------
@@ -31,9 +34,12 @@ macro_rules! hashmap {
 // ---------------------------------------------------------------------------
 
 macro_rules! max {
-    ($($t:tt)*) => {
-        todo!("implement me")
-    };
+    ($x:expr $(,)?) => { $x };
+    ($x:expr, $($rest:expr),+ $(,)?) => {{
+        let a = $x;
+        let b = max!($($rest),+);
+        if a >= b { a } else { b }
+    }};
 }
 
 // ---------------------------------------------------------------------------
@@ -44,9 +50,15 @@ macro_rules! max {
 // ---------------------------------------------------------------------------
 
 macro_rules! assert_approx {
-    ($($t:tt)*) => {
-        todo!("implement me")
+    ($a:expr, $b:expr) => {
+        assert_approx!($a, $b, 1e-9)
     };
+    ($a:expr, $b:expr, $eps:expr) => {{
+        let (a, b, eps): (f64, f64, f64) = ($a, $b, $eps);
+        if (a - b).abs() > eps {
+            panic!("{} and {} are not approximately equal (eps {})", a, b, eps);
+        }
+    }};
 }
 
 // ---------------------------------------------------------------------------
@@ -63,13 +75,13 @@ macro_rules! newtype {
 
         impl ::std::fmt::Display for $name {
             fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-                todo!("implement me")
+                write!(f, "{}", self.0)
             }
         }
 
         impl ::std::convert::From<$inner> for $name {
             fn from(v: $inner) -> Self {
-                todo!("implement me")
+                $name(v)
             }
         }
     };
@@ -97,8 +109,17 @@ pub enum Command {
 }
 
 macro_rules! cmds {
-    ($($t:tt)*) => {
-        todo!("implement me")
+    (@one set $k:literal $v:literal) => {
+        Command::Set { key: $k.to_string(), value: $v.to_string() }
+    };
+    (@one get $k:literal) => {
+        Command::Get { key: $k.to_string() }
+    };
+    (@one rm $k:literal) => {
+        Command::Remove { key: $k.to_string() }
+    };
+    [$($verb:ident $($arg:literal)+),* $(,)?] => {
+        vec![$( cmds!(@one $verb $($arg)+) ),*]
     };
 }
 
@@ -117,11 +138,15 @@ macro_rules! cmds {
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ServiceConfig {
     pub service_name: String,
     pub port: u16,
+    #[serde(default)]
     pub tags: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub owner: Option<String>,
+    #[serde(skip)]
     pub debug_token: Option<String>,
 }
 

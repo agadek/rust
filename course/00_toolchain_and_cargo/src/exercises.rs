@@ -13,19 +13,19 @@
 /// assert_eq!(celsius_to_fahrenheit(100.0), 212.0);
 /// ```
 pub fn celsius_to_fahrenheit(c: f64) -> f64 {
-    todo!("implement me")
+    c * 9.0 / 5.0 + 32.0
 }
 
 /// Gregorian leap year: divisible by 4, except centuries, except every 400 years.
 pub fn is_leap_year(year: u32) -> bool {
-    todo!("implement me")
+    (year.is_multiple_of(4) && !year.is_multiple_of(100)) || year.is_multiple_of(400)
 }
 
 /// Returns `"Hello, <name>!"`, or `"Hello, world!"` when `name` is empty.
 ///
 /// Hint: `format!` is Rust's `s"Hello, $name!"`.
 pub fn greet(name: &str) -> String {
-    todo!("implement me")
+    if name.is_empty() { "Hello, world!".to_string() } else { format!("Hello, {name}!") }
 }
 
 /// Sum of the decimal digits of `n`, e.g. 1234 -> 10.
@@ -33,14 +33,20 @@ pub fn greet(name: &str) -> String {
 /// Write it with a `while` loop first, then try a one-liner using
 /// `n.to_string().chars()` and `to_digit`.
 pub fn digit_sum(n: u64) -> u64 {
-    todo!("implement me")
+    let mut n = n;
+    let mut sum = 0;
+    while n > 0 {
+        sum += n % 10;
+        n /= 10;
+    }
+    sum
 }
 
 /// Your first doc test: write the doc example for this function yourself
 /// (copy the style from `celsius_to_fahrenheit`), then implement it.
 /// Returns the larger of two numbers.
 pub fn max_of(a: i64, b: i64) -> i64 {
-    todo!("implement me")
+    if a > b { a } else { b }
 }
 
 #[cfg(test)]

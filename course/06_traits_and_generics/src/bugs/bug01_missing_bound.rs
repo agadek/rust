@@ -5,7 +5,7 @@
 //! bound says so (no `Any` methods, no `==`, no `toString`). Read the
 //! compiler's `help: consider restricting type parameter` line.
 
-pub fn largest<T>(xs: &[T]) -> Option<&T> {
+pub fn largest<T: PartialOrd>(xs: &[T]) -> Option<&T> {
     let mut best = xs.first()?;
     for x in xs {
         if x > best {

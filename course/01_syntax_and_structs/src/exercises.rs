@@ -18,7 +18,7 @@ impl Money {
     /// Builds a value from units and cents, e.g. `Money::new(12, 34)` is 12.34.
     /// `cents` must be in `0..100`; return `None` otherwise.
     pub fn new(units: i64, cents: i64) -> Option<Money> {
-        todo!("implement me")
+        if (0..100).contains(&cents) { Some(Money { cents: units * 100 + cents }) } else { None }
     }
 
     pub fn from_cents(cents: i64) -> Money {
@@ -32,14 +32,17 @@ impl Money {
     /// Adds two amounts, returning `None` on overflow.
     /// Hint: look at `i64::checked_add`.
     pub fn checked_add(self, other: Money) -> Option<Money> {
-        todo!("implement me")
+        self.cents.checked_add(other.cents).map(Money::from_cents)
     }
 
     /// Splits the amount into `n` parts that differ by at most one cent and sum
     /// to the original, larger parts first. `split(Money 10.00, 3)` gives
     /// `[3.34, 3.33, 3.33]`. Assume `n > 0` and a non-negative amount.
     pub fn split(self, n: usize) -> Vec<Money> {
-        todo!("implement me")
+        let n_i = n as i64;
+        let base = self.cents / n_i;
+        let remainder = self.cents % n_i;
+        (0..n_i).map(|i| Money::from_cents(base + if i < remainder { 1 } else { 0 })).collect()
     }
 }
 
@@ -47,7 +50,9 @@ impl Money {
 /// Hint: `{:02}` pads with zeros; mind the sign of values between -1 and 0.
 impl fmt::Display for Money {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        todo!("implement me")
+        let sign = if self.cents < 0 { "-" } else { "" };
+        let abs = self.cents.abs();
+        write!(f, "{sign}{}.{:02}", abs / 100, abs % 100)
     }
 }
 
@@ -64,28 +69,28 @@ pub struct Rectangle {
 impl Rectangle {
     /// An associated function (no `self`), like a companion object method.
     pub fn square(size: u32) -> Self {
-        todo!("implement me")
+        Self { width: size, height: size }
     }
 
     pub fn area(&self) -> u32 {
-        todo!("implement me")
+        self.width * self.height
     }
 
     /// True if `other` fits inside `self` without rotating.
     pub fn can_hold(&self, other: &Rectangle) -> bool {
-        todo!("implement me")
+        self.width >= other.width && self.height >= other.height
     }
 
     /// Returns a copy scaled by `factor`. `self` is still usable afterwards
     /// because `Rectangle` is `Copy` (step 03 explains what that means).
     pub fn scaled(&self, factor: u32) -> Rectangle {
-        todo!("implement me")
+        Rectangle { width: self.width * factor, height: self.height * factor }
     }
 
     /// Returns a copy with a different height, using struct update syntax:
     /// `Rectangle { height, ..self }` (Scala's `copy(height = h)`).
     pub fn with_height(self, height: u32) -> Rectangle {
-        todo!("implement me")
+        Rectangle { height, ..self }
     }
 }
 
@@ -96,13 +101,26 @@ impl Rectangle {
 /// Classic FizzBuzz for one number, written as a single `match` on the tuple
 /// `(n % 3, n % 5)`. No `return`, no `if`.
 pub fn fizzbuzz(n: u32) -> String {
-    todo!("implement me")
+    match (n % 3, n % 5) {
+        (0, 0) => "FizzBuzz".to_string(),
+        (0, _) => "Fizz".to_string(),
+        (_, 0) => "Buzz".to_string(),
+        _ => n.to_string(),
+    }
 }
 
 /// Number of steps the Collatz sequence takes to reach 1 from `n` (n >= 1).
 /// Use `loop` with `break value` (a loop is an expression too).
 pub fn collatz_steps(n: u64) -> u32 {
-    todo!("implement me")
+    let mut n = n;
+    let mut steps = 0;
+    loop {
+        if n == 1 {
+            break steps;
+        }
+        n = if n.is_multiple_of(2) { n / 2 } else { 3 * n + 1 };
+        steps += 1;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -122,11 +140,12 @@ impl Counter {
     }
 
     pub fn increment(&mut self) {
-        todo!("implement me")
+        self.current += 1;
+        self.best = self.best.max(self.current);
     }
 
     pub fn reset(&mut self) {
-        todo!("implement me")
+        self.current = 0;
     }
 
     pub fn current(&self) -> u32 {

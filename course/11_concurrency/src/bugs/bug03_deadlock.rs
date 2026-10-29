@@ -17,9 +17,12 @@ pub struct Account {
 }
 
 pub fn transfer(from: &Account, to: &Account, amount: i64) {
-    let mut f = from.balance.lock().unwrap();
-    thread::sleep(Duration::from_millis(50)); // widen the race window
-    let mut t = to.balance.lock().unwrap();
+    // Lock in id order, whichever direction the money moves.
+    let (first, second) = if from.id < to.id { (from, to) } else { (to, from) };
+    let mut g1 = first.balance.lock().unwrap();
+    thread::sleep(Duration::from_millis(50));
+    let mut g2 = second.balance.lock().unwrap();
+    let (f, t) = if from.id < to.id { (&mut *g1, &mut *g2) } else { (&mut *g2, &mut *g1) };
     *f -= amount;
     *t += amount;
 }

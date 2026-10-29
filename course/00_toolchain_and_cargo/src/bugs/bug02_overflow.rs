@@ -9,9 +9,9 @@ pub fn average(readings: &[u8]) -> f64 {
     if readings.is_empty() {
         return 0.0;
     }
-    let mut sum: u8 = 0;
+    let mut sum: u32 = 0;
     for r in readings {
-        sum += r;
+        sum += u32::from(*r);
     }
     sum as f64 / readings.len() as f64
 }

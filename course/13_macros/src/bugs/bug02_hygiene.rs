@@ -7,15 +7,15 @@
 //! touch a caller's variable, take its name as an `$x:ident` parameter.
 
 macro_rules! add_to_total {
-    ($amount:expr) => {
-        total += $amount;
+    ($total:ident, $amount:expr) => {
+        $total += $amount;
     };
 }
 
 pub fn checkout(prices: &[u32]) -> u32 {
     let mut total = 0;
     for p in prices {
-        add_to_total!(*p);
+        add_to_total!(total, *p);
     }
     total
 }

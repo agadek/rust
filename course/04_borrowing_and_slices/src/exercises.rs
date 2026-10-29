@@ -10,21 +10,38 @@ use std::collections::HashMap;
 /// The first word of `s` (up to the first whitespace), as a slice of `s`.
 /// `"  hello world"` → `"hello"`; `""` → `""`.
 pub fn first_word(s: &str) -> &str {
-    todo!("implement me")
+    s.split_whitespace().next().unwrap_or("")
 }
 
 /// The longest run of equal consecutive elements, as a sub-slice of `xs`.
 /// On ties the first run wins. `[1, 2, 2, 3, 3, 3, 2]` → `[3, 3, 3]`.
 /// Hint: track the start index of the current run and of the best run.
 pub fn longest_run(xs: &[i32]) -> &[i32] {
-    todo!("implement me")
+    if xs.is_empty() {
+        return xs;
+    }
+    let (mut best_start, mut best_len) = (0, 1);
+    let mut start = 0;
+    for i in 1..=xs.len() {
+        if i == xs.len() || xs[i] != xs[start] {
+            if i - start > best_len {
+                best_start = start;
+                best_len = i - start;
+            }
+            start = i;
+        }
+    }
+    &xs[best_start..best_start + best_len]
 }
 
 /// Splits `xs` into the part before the first negative number and the rest
 /// (starting at that number). No negatives → `(xs, &[])`.
 /// Hint: `iter().position(..)` and `split_at`.
 pub fn split_at_first_negative(xs: &[i32]) -> (&[i32], &[i32]) {
-    todo!("implement me")
+    match xs.iter().position(|&x| x < 0) {
+        Some(i) => xs.split_at(i),
+        None => (xs, &[]),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -34,19 +51,34 @@ pub fn split_at_first_negative(xs: &[i32]) -> (&[i32], &[i32]) {
 /// Scales every value so the largest absolute value becomes 1.0.
 /// Leaves an all-zero (or empty) slice unchanged.
 pub fn normalize(xs: &mut [f64]) {
-    todo!("implement me")
+    let max = xs.iter().fold(0.0_f64, |m, x| m.max(x.abs()));
+    if max == 0.0 {
+        return;
+    }
+    for x in xs.iter_mut() {
+        *x /= max;
+    }
 }
 
 /// Reverses `xs` in place using only `xs.swap(i, j)` (don't call `reverse`).
 pub fn reverse_in_place(xs: &mut [i32]) {
-    todo!("implement me")
+    let n = xs.len();
+    for i in 0..n / 2 {
+        xs.swap(i, n - 1 - i);
+    }
 }
 
 /// Rotates left by `k` in place: `[1,2,3,4,5]`, k=2 → `[3,4,5,1,2]`.
 /// Use the triple-reverse trick with your `reverse_in_place` on sub-slices
 /// (`&mut xs[..k]`), not `rotate_left`. `k` may exceed the length.
 pub fn rotate_left(xs: &mut [i32], k: usize) {
-    todo!("implement me")
+    if xs.is_empty() {
+        return;
+    }
+    let k = k % xs.len();
+    reverse_in_place(&mut xs[..k]);
+    reverse_in_place(&mut xs[k..]);
+    reverse_in_place(xs);
 }
 
 /// Adds the second half of `xs` element-wise into the first half.
@@ -55,7 +87,13 @@ pub fn rotate_left(xs: &mut [i32], k: usize) {
 /// (pair `xs[i]` with `xs[len - half + i]`, where `half = len / 2`).
 /// You need two `&mut`/`&` views at once: `split_at_mut`.
 pub fn fold_halves(xs: &mut [i32]) {
-    todo!("implement me")
+    let half = xs.len() / 2;
+    let len = xs.len();
+    let (front, back) = xs.split_at_mut(half);
+    let back = &back[len - 2 * half..];
+    for (a, b) in front.iter_mut().zip(back) {
+        *a += *b;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -77,30 +115,32 @@ impl KvStore {
 
     /// Inserts or overwrites. Takes owned Strings: the store must own its data.
     pub fn set(&mut self, key: String, value: String) {
-        todo!("implement me")
+        self.map.insert(key, value);
     }
 
     /// Borrowed lookup: returns a view into the store, no allocation.
     /// Note the parameter is `&str` even though keys are `String`s:
     /// `HashMap<String, _>::get` accepts `&str` thanks to the `Borrow` trait.
     pub fn get(&self, key: &str) -> Option<&str> {
-        todo!("implement me")
+        self.map.get(key).map(String::as_str)
     }
 
     /// Removes and returns the value, handing ownership to the caller.
     pub fn remove(&mut self, key: &str) -> Option<String> {
-        todo!("implement me")
+        self.map.remove(key)
     }
 
     /// Appends `suffix` to the value at `key`, creating it if missing.
     /// Use the entry API: `self.map.entry(..).or_default().push_str(..)`.
     pub fn append(&mut self, key: &str, suffix: &str) {
-        todo!("implement me")
+        self.map.entry(key.to_string()).or_default().push_str(suffix);
     }
 
     /// Keys in sorted order, borrowed from the store.
     pub fn keys_sorted(&self) -> Vec<&str> {
-        todo!("implement me")
+        let mut keys: Vec<&str> = self.map.keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        keys
     }
 }
 

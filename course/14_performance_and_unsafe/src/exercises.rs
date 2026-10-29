@@ -16,7 +16,11 @@ use std::fmt::Write as _;
 /// Allowed: at most 1 allocation for 1000 words. Borrow the words
 /// (`HashSet<&str>`) and size the set up front with `with_capacity`.
 pub fn count_distinct_words(text: &str) -> usize {
-    todo!("implement me")
+    let mut seen: HashSet<&str> = HashSet::with_capacity(text.len() / 2 + 1);
+    for w in text.split_whitespace() {
+        seen.insert(w);
+    }
+    seen.len()
 }
 
 /// Joins numbers with commas: `[1, 20, 300]` → `"1,20,300"`.
@@ -25,12 +29,21 @@ pub fn count_distinct_words(text: &str) -> usize {
 /// (`xs.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",")`
 /// allocates n + 2 times.)
 pub fn join_numbers(xs: &[u32]) -> String {
-    todo!("implement me")
+    let digits = |x: u32| x.checked_ilog10().unwrap_or(0) as usize + 1;
+    let len = xs.iter().map(|&x| digits(x)).sum::<usize>() + xs.len().saturating_sub(1);
+    let mut out = String::with_capacity(len);
+    for (i, x) in xs.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        write!(out, "{x}").expect("writing to a String can't fail");
+    }
+    out
 }
 
 /// Returns the longest line of `text`, borrowed (zero allocations).
 pub fn longest_line(text: &str) -> Option<&str> {
-    todo!("implement me")
+    text.lines().reduce(|best, l| if l.len() > best.len() { l } else { best })
 }
 
 // ---------------------------------------------------------------------------
@@ -52,7 +65,16 @@ impl<T: Copy + Default, const N: usize> RingBuffer<T, N> {
 
     /// Adds a value, overwriting the oldest one when full.
     pub fn push(&mut self, value: T) {
-        todo!("implement me")
+        if N == 0 {
+            return;
+        }
+        let end = (self.start + self.len) % N;
+        self.items[end] = value;
+        if self.len < N {
+            self.len += 1;
+        } else {
+            self.start = (self.start + 1) % N;
+        }
     }
 
     pub fn len(&self) -> usize {
@@ -65,7 +87,7 @@ impl<T: Copy + Default, const N: usize> RingBuffer<T, N> {
 
     /// Oldest to newest, without allocating.
     pub fn iter(&self) -> impl Iterator<Item = T> + '_ {
-        (0..self.len).map(|_| todo!("implement me"))
+        (0..self.len).map(move |i| self.items[(self.start + i) % N])
     }
 }
 
@@ -86,7 +108,13 @@ impl<T: Copy + Default, const N: usize> Default for RingBuffer<T, N> {
 // ---------------------------------------------------------------------------
 
 pub fn my_split_at_mut(xs: &mut [i32], mid: usize) -> (&mut [i32], &mut [i32]) {
-    todo!("implement me")
+    let len = xs.len();
+    assert!(mid <= len, "mid {mid} out of bounds for length {len}");
+    let ptr = xs.as_mut_ptr();
+    // SAFETY: `mid <= len`, so both ranges are inside the original slice and
+    // they don't overlap. The returned slices borrow `xs` mutably for their
+    // whole lifetime, so nothing else can access the memory meanwhile.
+    unsafe { (std::slice::from_raw_parts_mut(ptr, mid), std::slice::from_raw_parts_mut(ptr.add(mid), len - mid)) }
 }
 
 // ---------------------------------------------------------------------------
@@ -105,7 +133,9 @@ unsafe extern "C" {
 /// `CStr` guarantees a valid, NUL-terminated pointer, which is exactly
 /// `strlen`'s precondition. Say so in a `// SAFETY:` comment.
 pub fn c_strlen(s: &CStr) -> usize {
-    todo!("implement me")
+    // SAFETY: `CStr` guarantees `as_ptr` is valid and NUL-terminated for the
+    // lifetime of `s`, which outlives this call.
+    unsafe { strlen(s.as_ptr()) }
 }
 
 #[cfg(test)]

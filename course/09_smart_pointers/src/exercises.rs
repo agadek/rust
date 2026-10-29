@@ -38,16 +38,16 @@ impl<T> PList<T> {
 
     /// Returns a new list `value :: self`. `self` is unchanged and shared.
     pub fn prepend(&self, value: T) -> PList<T> {
-        todo!("implement me")
+        PList { head: Some(Rc::new(Node { value, next: self.head.clone() })) }
     }
 
     pub fn head(&self) -> Option<&T> {
-        todo!("implement me")
+        self.head.as_ref().map(|n| &n.value)
     }
 
     /// The list without its first element (shares nodes, O(1)).
     pub fn tail(&self) -> PList<T> {
-        todo!("implement me")
+        PList { head: self.head.as_ref().and_then(|n| n.next.clone()) }
     }
 
     pub fn iter(&self) -> PListIter<'_, T> {
@@ -78,7 +78,9 @@ pub struct PListIter<'a, T> {
 impl<'a, T> Iterator for PListIter<'a, T> {
     type Item = &'a T;
     fn next(&mut self) -> Option<&'a T> {
-        todo!("implement me")
+        let node = self.next?;
+        self.next = node.next.as_deref();
+        Some(&node.value)
     }
 }
 
@@ -103,20 +105,47 @@ impl Bst {
     /// Hint: walk down with a `&mut Option<Box<BstNode>>` cursor:
     /// `let mut slot = &mut self.root; while let Some(node) = slot { slot = ... }`
     pub fn insert(&mut self, value: i32) -> bool {
-        todo!("implement me")
+        let mut slot = &mut self.root;
+        while let Some(node) = slot {
+            if value == node.value {
+                return false;
+            }
+            slot = if value < node.value { &mut node.left } else { &mut node.right };
+        }
+        *slot = Some(Box::new(BstNode { value, left: None, right: None }));
+        true
     }
 
     pub fn contains(&self, value: i32) -> bool {
-        todo!("implement me")
+        let mut cur = &self.root;
+        while let Some(node) = cur {
+            if value == node.value {
+                return true;
+            }
+            cur = if value < node.value { &node.left } else { &node.right };
+        }
+        false
     }
 
     /// Values in sorted order. A recursive helper fn is fine.
     pub fn in_order(&self) -> Vec<i32> {
-        todo!("implement me")
+        fn walk(n: &Option<Box<BstNode>>, out: &mut Vec<i32>) {
+            if let Some(node) = n {
+                walk(&node.left, out);
+                out.push(node.value);
+                walk(&node.right, out);
+            }
+        }
+        let mut out = Vec::new();
+        walk(&self.root, &mut out);
+        out
     }
 
     pub fn height(&self) -> usize {
-        todo!("implement me")
+        fn h(n: &Option<Box<BstNode>>) -> usize {
+            n.as_ref().map_or(0, |node| 1 + h(&node.left).max(h(&node.right)))
+        }
+        h(&self.root)
     }
 }
 
@@ -138,16 +167,16 @@ impl SharedLog {
 
     /// Note `&self`, not `&mut self`: RefCell provides the mutability.
     pub fn log(&self, line: &str) {
-        todo!("implement me")
+        self.lines.borrow_mut().push(line.to_string());
     }
 
     pub fn lines(&self) -> Vec<String> {
-        todo!("implement me")
+        self.lines.borrow().clone()
     }
 
     /// How many `SharedLog` handles point at this buffer.
     pub fn handles(&self) -> usize {
-        todo!("implement me")
+        Rc::strong_count(&self.lines)
     }
 }
 
@@ -169,12 +198,14 @@ pub struct Graph {
 
 impl Graph {
     pub fn add_node(&mut self, name: &str) -> NodeId {
-        todo!("implement me")
+        self.names.push(name.to_string());
+        self.edges.push(Vec::new());
+        NodeId(self.names.len() - 1)
     }
 
     /// Directed edge `from -> to`.
     pub fn add_edge(&mut self, from: NodeId, to: NodeId) {
-        todo!("implement me")
+        self.edges[from.0].push(to);
     }
 
     pub fn name(&self, id: NodeId) -> &str {
@@ -184,12 +215,40 @@ impl Graph {
     /// Breadth-first order of node names reachable from `start`, visiting
     /// neighbours in insertion order.
     pub fn bfs(&self, start: NodeId) -> Vec<&str> {
-        todo!("implement me")
+        let mut seen = vec![false; self.names.len()];
+        let mut queue = VecDeque::from([start]);
+        seen[start.0] = true;
+        let mut out = Vec::new();
+        while let Some(id) = queue.pop_front() {
+            out.push(self.name(id));
+            for &next in &self.edges[id.0] {
+                if !seen[next.0] {
+                    seen[next.0] = true;
+                    queue.push_back(next);
+                }
+            }
+        }
+        out
     }
 
     /// Number of edges on the shortest path, or `None` if unreachable.
     pub fn distance(&self, from: NodeId, to: NodeId) -> Option<usize> {
-        todo!("implement me")
+        let mut dist = vec![None; self.names.len()];
+        dist[from.0] = Some(0);
+        let mut queue = VecDeque::from([from]);
+        while let Some(id) = queue.pop_front() {
+            let d = dist[id.0]?;
+            if id == to {
+                return Some(d);
+            }
+            for &next in &self.edges[id.0] {
+                if dist[next.0].is_none() {
+                    dist[next.0] = Some(d + 1);
+                    queue.push_back(next);
+                }
+            }
+        }
+        None
     }
 }
 

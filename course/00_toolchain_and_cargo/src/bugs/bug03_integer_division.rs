@@ -5,7 +5,7 @@
 
 /// Percentage of `part` in `total`, e.g. 1 of 3 -> 33.33...
 pub fn percentage(part: u32, total: u32) -> f64 {
-    (part / total * 100) as f64
+    f64::from(part) / f64::from(total) * 100.0
 }
 
 #[test]

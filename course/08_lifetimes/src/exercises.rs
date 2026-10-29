@@ -16,7 +16,7 @@ use std::borrow::Cow;
 
 /// Returns the longer of two strings (the first on ties).
 pub fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {
-    todo!("implement me")
+    if b.len() > a.len() { b } else { a }
 }
 
 /// Returns the first word in `words` longer than `min_len` characters.
@@ -24,13 +24,14 @@ pub fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {
 /// note `&[&'a str] -> Option<&'a str>`. The caller may drop the Vec and keep
 /// the result.
 pub fn first_longer_than<'a>(words: &[&'a str], min_len: usize) -> Option<&'a str> {
-    todo!("implement me")
+    words.iter().copied().find(|w| w.chars().count() > min_len)
 }
 
 /// Splits `key=value` into trimmed parts. No annotations needed: with one
 /// input reference, elision gives every output its lifetime.
 pub fn split_key_value(line: &str) -> Option<(&str, &str)> {
-    todo!("implement me")
+    let (k, v) = line.split_once('=')?;
+    Some((k.trim(), v.trim()))
 }
 
 // ---------------------------------------------------------------------------
@@ -58,7 +59,16 @@ impl<'a> Iterator for Tokenizer<'a> {
     type Item = &'a str;
 
     fn next(&mut self) -> Option<&'a str> {
-        todo!("implement me")
+        self.rest = self.rest.trim_start();
+        let first = self.rest.chars().next()?;
+        let end = if first.is_alphanumeric() {
+            self.rest.find(|c: char| !c.is_alphanumeric()).unwrap_or(self.rest.len())
+        } else {
+            first.len_utf8()
+        };
+        let (token, rest) = self.rest.split_at(end);
+        self.rest = rest;
+        Some(token)
     }
 }
 
@@ -80,7 +90,7 @@ impl<'k> Highlighter<'k> {
     /// Splits `text` on whitespace and marks keywords:
     /// `"let x = 5"` with keywords `["let"]` → `[("let", true), ("x", false), ("=", false), ("5", false)]`.
     pub fn highlight<'t>(&self, text: &'t str) -> Vec<(&'t str, bool)> {
-        todo!("implement me")
+        text.split_whitespace().map(|w| (w, self.keywords.contains(&w))).collect()
     }
 }
 
@@ -106,13 +116,28 @@ pub enum Command {
 /// is everything after the key, trimmed, and may contain spaces.
 /// `'_` means "the lifetime of the input"; elision fills it in.
 pub fn parse_ref(line: &str) -> Option<CommandRef<'_>> {
-    todo!("implement me")
+    let line = line.trim();
+    let (verb, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
+    let rest = rest.trim();
+    match verb {
+        "get" if !rest.is_empty() && !rest.contains(char::is_whitespace) => Some(CommandRef::Get { key: rest }),
+        "rm" if !rest.is_empty() && !rest.contains(char::is_whitespace) => Some(CommandRef::Remove { key: rest }),
+        "set" => {
+            let (key, value) = rest.split_once(char::is_whitespace)?;
+            Some(CommandRef::Set { key, value: value.trim() })
+        }
+        _ => None,
+    }
 }
 
 impl CommandRef<'_> {
     /// Copies the borrowed parts into an owned `Command`.
     pub fn to_owned_command(&self) -> Command {
-        todo!("implement me")
+        match *self {
+            CommandRef::Get { key } => Command::Get { key: key.to_string() },
+            CommandRef::Set { key, value } => Command::Set { key: key.to_string(), value: value.to_string() },
+            CommandRef::Remove { key } => Command::Remove { key: key.to_string() },
+        }
     }
 }
 
@@ -124,7 +149,8 @@ impl CommandRef<'_> {
 /// If the input is already normalized, return it *borrowed* (no allocation):
 /// `Cow::Borrowed(s)`; otherwise build a new `String`: `Cow::Owned(..)`.
 pub fn normalize_whitespace(s: &str) -> Cow<'_, str> {
-    todo!("implement me")
+    let normalized = s.split_whitespace().collect::<Vec<_>>().join(" ");
+    if normalized == s { Cow::Borrowed(s) } else { Cow::Owned(normalized) }
 }
 
 #[cfg(test)]

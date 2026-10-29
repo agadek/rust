@@ -9,7 +9,7 @@
 use std::time::Duration;
 
 pub async fn slow_lookup(id: u32) -> u32 {
-    std::thread::sleep(Duration::from_millis(200));
+    tokio::time::sleep(Duration::from_millis(200)).await;
     id * 10
 }
 

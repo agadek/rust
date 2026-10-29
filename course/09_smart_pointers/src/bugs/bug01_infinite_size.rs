@@ -8,7 +8,7 @@
 #[derive(Debug)]
 pub enum Tree {
     Leaf(i32),
-    Node(Tree, Tree),
+    Node(Box<Tree>, Box<Tree>),
 }
 
 pub fn sum(t: &Tree) -> i32 {
@@ -20,6 +20,6 @@ pub fn sum(t: &Tree) -> i32 {
 
 #[test]
 fn sums() {
-    let t = Tree::Node(Tree::Leaf(1), Tree::Node(Tree::Leaf(2), Tree::Leaf(3)));
+    let t = Tree::Node(Box::new(Tree::Leaf(1)), Box::new(Tree::Node(Box::new(Tree::Leaf(2)), Box::new(Tree::Leaf(3)))));
     assert_eq!(sum(&t), 6);
 }

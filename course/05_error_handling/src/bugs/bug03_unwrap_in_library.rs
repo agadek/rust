@@ -13,7 +13,7 @@ pub enum HeaderError {
 
 /// Parses an HTTP-style header line `"Name: value"`.
 pub fn parse_header(line: &str) -> Result<(String, String), HeaderError> {
-    let (name, value) = line.split_once(':').unwrap();
+    let (name, value) = line.split_once(':').ok_or(HeaderError::MissingColon)?;
     let name = name.trim();
     if name.is_empty() {
         return Err(HeaderError::EmptyName);

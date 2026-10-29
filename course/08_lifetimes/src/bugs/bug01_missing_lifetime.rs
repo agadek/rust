@@ -5,7 +5,7 @@
 //! from `text`? From `prefix`? Only the parameters it can come from should
 //! share the output's lifetime.
 
-pub fn strip<'a>(text: &str, prefix: &str) -> &str {
+pub fn strip<'a>(text: &'a str, prefix: &str) -> &'a str {
     text.strip_prefix(prefix).unwrap_or(text)
 }
 

@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 pub fn count_known(words: &[&str], known: &HashMap<String, u32>) -> usize {
-    words.iter().filter(|w| known.get(&w.to_string()).is_some()).count()
+    words.iter().filter(|w| known.contains_key(**w)).count()
 }
 
 #[test]

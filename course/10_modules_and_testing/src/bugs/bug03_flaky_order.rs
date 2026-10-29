@@ -6,10 +6,10 @@
 //! Use a `BTreeMap` for sorted keys, or keep a `Vec` when you need
 //! insertion order (or the `indexmap` crate).
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 pub fn tally(words: &[&str]) -> Vec<(String, usize)> {
-    let mut counts: HashMap<String, usize> = HashMap::new();
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     for w in words {
         *counts.entry(w.to_string()).or_insert(0) += 1;
     }

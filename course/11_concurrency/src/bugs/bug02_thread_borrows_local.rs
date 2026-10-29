@@ -11,9 +11,11 @@ use std::thread;
 
 pub fn sum_halves(data: Vec<u64>) -> (u64, u64) {
     let mid = data.len() / 2;
-    let left = thread::spawn(|| data[..mid].iter().sum::<u64>());
-    let right = thread::spawn(|| data[mid..].iter().sum::<u64>());
-    (left.join().unwrap(), right.join().unwrap())
+    thread::scope(|s| {
+        let left = s.spawn(|| data[..mid].iter().sum::<u64>());
+        let right = s.spawn(|| data[mid..].iter().sum::<u64>());
+        (left.join().unwrap(), right.join().unwrap())
+    })
 }
 
 #[test]

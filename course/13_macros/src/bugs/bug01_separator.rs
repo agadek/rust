@@ -6,7 +6,7 @@
 
 #[allow(unused_macros)] // used only by the test
 macro_rules! strings {
-    ($($s:expr);*) => {
+    ($($s:expr),* $(,)?) => {
         vec![$($s.to_string()),*]
     };
 }

@@ -12,7 +12,8 @@ pub fn sum_even_indices(xs: &[u64]) -> u64 {
     let mut total = 0;
     let mut i = 0;
     while i < xs.len() {
-        total += xs.get_unchecked(i);
+        // SAFETY: the loop condition guarantees `i < xs.len()`.
+        total += unsafe { xs.get_unchecked(i) };
         i += 2;
     }
     total

@@ -15,15 +15,17 @@ pub struct Point {
     pub y: i32,
 }
 
-impl fmt::Display for Vec<Point> {
+pub struct Path(pub Vec<Point>);
+
+impl fmt::Display for Path {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let parts: Vec<String> = self.iter().map(|p| format!("({}, {})", p.x, p.y)).collect();
+        let parts: Vec<String> = self.0.iter().map(|p| format!("({}, {})", p.x, p.y)).collect();
         write!(f, "{}", parts.join(" -> "))
     }
 }
 
 pub fn render(points: Vec<Point>) -> String {
-    points.to_string()
+    Path(points).to_string()
 }
 
 #[test]

@@ -3,7 +3,7 @@
 //! In Scala a case class gets `equals`, `hashCode`, `toString` and `copy` for
 //! free. In Rust nothing is free: you opt in to each capability.
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Point {
     pub x: i32,
     pub y: i32,

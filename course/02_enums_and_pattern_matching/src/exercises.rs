@@ -52,7 +52,17 @@ pub fn div(l: Expr, r: Expr) -> Expr {
 /// The `?` operator works on `Option`: `let x = eval(l, env)?;` returns `None`
 /// early, like a `for`-comprehension over `Option` in Scala.
 pub fn eval(e: &Expr, env: &dyn Fn(&str) -> Option<f64>) -> Option<f64> {
-    todo!("implement me")
+    match e {
+        Expr::Num(v) => Some(*v),
+        Expr::Var(name) => env(name),
+        Expr::Neg(inner) => Some(-eval(inner, env)?),
+        Expr::Add(l, r) => Some(eval(l, env)? + eval(r, env)?),
+        Expr::Mul(l, r) => Some(eval(l, env)? * eval(r, env)?),
+        Expr::Div(l, r) => {
+            let denominator = eval(r, env)?;
+            if denominator == 0.0 { None } else { Some(eval(l, env)? / denominator) }
+        }
+    }
 }
 
 /// Applies these rewrite rules bottom-up (simplify children first):
@@ -69,7 +79,26 @@ pub fn eval(e: &Expr, env: &dyn Fn(&str) -> Option<f64>) -> Option<f64> {
 /// `(x, Expr::Num(z)) if z == 0.0 => x`. Or-patterns (`p1 | p2`) can share a
 /// guard as long as both sides bind the same names.
 pub fn simplify(e: &Expr) -> Expr {
-    todo!("implement me")
+    match e {
+        Expr::Num(_) | Expr::Var(_) => e.clone(),
+        Expr::Neg(inner) => match simplify(inner) {
+            Expr::Neg(x) => *x,
+            Expr::Num(v) => Expr::Num(-v),
+            other => neg(other),
+        },
+        Expr::Add(l, r) => match (simplify(l), simplify(r)) {
+            (Expr::Num(a), Expr::Num(b)) => Expr::Num(a + b),
+            (x, Expr::Num(z)) | (Expr::Num(z), x) if z == 0.0 => x,
+            (a, b) => add(a, b),
+        },
+        Expr::Mul(l, r) => match (simplify(l), simplify(r)) {
+            (Expr::Num(a), Expr::Num(b)) => Expr::Num(a * b),
+            (_, Expr::Num(z)) | (Expr::Num(z), _) if z == 0.0 => Expr::Num(0.0),
+            (x, Expr::Num(o)) | (Expr::Num(o), x) if o == 1.0 => x,
+            (a, b) => mul(a, b),
+        },
+        Expr::Div(l, r) => div(simplify(l), simplify(r)),
+    }
 }
 
 /// Prints with full parentheses around every binary operation:
@@ -77,7 +106,14 @@ pub fn simplify(e: &Expr) -> Expr {
 /// Numbers use `{}` formatting (so `2.0` prints as `2`).
 impl fmt::Display for Expr {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        todo!("implement me")
+        match self {
+            Expr::Num(v) => write!(f, "{v}"),
+            Expr::Var(name) => write!(f, "{name}"),
+            Expr::Neg(e) => write!(f, "-{e}"),
+            Expr::Add(l, r) => write!(f, "({l} + {r})"),
+            Expr::Mul(l, r) => write!(f, "({l} * {r})"),
+            Expr::Div(l, r) => write!(f, "({l} / {r})"),
+        }
     }
 }
 
@@ -104,7 +140,13 @@ pub enum Action {
 /// unlocking with the wrong code, locking an open door, ...) leave the door
 /// unchanged. `Unlock` with the right code gives `Closed`.
 pub fn transition(door: Door, action: Action) -> Door {
-    todo!("implement me")
+    match (door, action) {
+        (Door::Closed, Action::Open) => Door::Open,
+        (Door::Open, Action::Close) => Door::Closed,
+        (Door::Closed, Action::Lock(code)) => Door::Locked { code },
+        (Door::Locked { code }, Action::Unlock(attempt)) if code == attempt => Door::Closed,
+        (door, _) => door,
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -119,7 +161,13 @@ pub fn transition(door: Door, action: Action) -> Door {
 /// - longer, first == last → `"many, same ends: first"`
 /// - longer → `"many: first..last"`
 pub fn describe(xs: &[i32]) -> String {
-    todo!("implement me")
+    match xs {
+        [] => "empty".to_string(),
+        [x] => format!("one: {x}"),
+        [a, b] => format!("two: {a} and {b}"),
+        [first, .., last] if first == last => format!("many, same ends: {first}"),
+        [first, .., last] => format!("many: {first}..{last}"),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -141,7 +189,16 @@ pub enum Command {
 /// `.as_slice()` with slice patterns; lower-case the verb with
 /// `to_ascii_lowercase()` and match it with `.as_str()`.
 pub fn parse(line: &str) -> Option<Command> {
-    todo!("implement me")
+    let words: Vec<&str> = line.split_whitespace().collect();
+    match words.as_slice() {
+        [verb, rest @ ..] => match (verb.to_ascii_lowercase().as_str(), rest) {
+            ("get", [key]) => Some(Command::Get { key: key.to_string() }),
+            ("set", [key, value]) => Some(Command::Set { key: key.to_string(), value: value.to_string() }),
+            ("rm", [key]) => Some(Command::Remove { key: key.to_string() }),
+            _ => None,
+        },
+        [] => None,
+    }
 }
 
 #[cfg(test)]

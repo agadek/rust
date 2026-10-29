@@ -14,14 +14,41 @@ use std::thread;
 /// `thread::scope` so the threads can borrow `xs` directly.
 /// `threads` is at least 1; handle an empty slice.
 pub fn parallel_sum(xs: &[u64], threads: usize) -> u64 {
-    todo!("implement me")
+    if xs.is_empty() {
+        return 0;
+    }
+    let chunk = xs.len().div_ceil(threads);
+    thread::scope(|s| {
+        let handles: Vec<_> = xs.chunks(chunk).map(|c| s.spawn(move || c.iter().sum::<u64>())).collect();
+        handles.into_iter().map(|h| h.join().unwrap()).sum()
+    })
 }
 
 /// Counts words (split on whitespace, lower-cased) across all texts, using
 /// one scoped thread per text. Each thread builds its own local `HashMap`;
 /// merge them at the end. No locks needed. (Map-reduce, like Spark.)
 pub fn parallel_word_count(texts: &[&str]) -> HashMap<String, usize> {
-    todo!("implement me")
+    thread::scope(|s| {
+        let handles: Vec<_> = texts
+            .iter()
+            .map(|t| {
+                s.spawn(move || {
+                    let mut local = HashMap::new();
+                    for w in t.split_whitespace() {
+                        *local.entry(w.to_lowercase()).or_insert(0) += 1;
+                    }
+                    local
+                })
+            })
+            .collect();
+        let mut total = HashMap::new();
+        for h in handles {
+            for (w, n) in h.join().unwrap() {
+                *total.entry(w).or_insert(0) += n;
+            }
+        }
+        total
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -43,18 +70,18 @@ impl SharedKv {
 
     /// Many readers can hold `read()` at once.
     pub fn get(&self, key: &str) -> Option<String> {
-        todo!("implement me")
+        self.inner.read().unwrap().get(key).cloned()
     }
 
     /// Writers need exclusive `write()` access.
     pub fn set(&self, key: String, value: String) {
-        todo!("implement me")
+        self.inner.write().unwrap().insert(key, value);
     }
 
     /// Atomically appends to the value (missing key = empty). Do the read and
     /// the write under ONE write lock: get-then-set would race.
     pub fn append(&self, key: &str, suffix: &str) {
-        todo!("implement me")
+        self.inner.write().unwrap().entry(key.to_string()).or_default().push_str(suffix);
     }
 
     pub fn len(&self) -> usize {
@@ -77,7 +104,24 @@ impl SharedKv {
 /// Wire it with two `mpsc::channel()`s. A stage ends when its input
 /// channel closes, which happens when every Sender is dropped.
 pub fn square_evens_pipeline(inputs: Vec<u64>) -> Vec<u64> {
-    todo!("implement me")
+    let (tx1, rx1) = mpsc::channel::<u64>();
+    let (tx2, rx2) = mpsc::channel::<u64>();
+    let stage1 = thread::spawn(move || {
+        for x in inputs {
+            tx1.send(x * x).unwrap();
+        }
+    });
+    let stage2 = thread::spawn(move || {
+        for sq in rx1 {
+            if sq % 2 == 0 {
+                tx2.send(sq).unwrap();
+            }
+        }
+    });
+    let out: Vec<u64> = rx2.into_iter().collect();
+    stage1.join().unwrap();
+    stage2.join().unwrap();
+    out
 }
 
 // ---------------------------------------------------------------------------
@@ -101,13 +145,29 @@ impl ThreadPool {
     /// the guard at the end of the statement.
     pub fn new(size: usize) -> ThreadPool {
         assert!(size > 0);
-        todo!("implement me")
+        let (tx, rx) = mpsc::channel::<Job>();
+        let rx = Arc::new(Mutex::new(rx));
+        let workers = (0..size)
+            .map(|_| {
+                let rx = Arc::clone(&rx);
+                thread::spawn(move || {
+                    loop {
+                        let job = rx.lock().unwrap().recv();
+                        match job {
+                            Ok(job) => job(),
+                            Err(_) => break,
+                        }
+                    }
+                })
+            })
+            .collect();
+        ThreadPool { workers, sender: Some(tx) }
     }
 
     /// Queues a job. Why `Send + 'static`? The closure moves to another
     /// thread (`Send`) that may outlive the caller (`'static`).
     pub fn execute<F: FnOnce() + Send + 'static>(&self, f: F) {
-        todo!("implement me")
+        self.sender.as_ref().expect("pool is running").send(Box::new(f)).unwrap();
     }
 }
 
@@ -115,7 +175,10 @@ impl ThreadPool {
 /// `recv()` fails once the queue is drained), then join every worker.
 impl Drop for ThreadPool {
     fn drop(&mut self) {
-        todo!("implement me")
+        drop(self.sender.take());
+        for w in self.workers.drain(..) {
+            w.join().unwrap();
+        }
     }
 }
 
@@ -131,7 +194,7 @@ pub fn is_prime(n: u64) -> bool {
 /// sequential version with `into_par_iter()` instead of `into_iter()`.
 pub fn count_primes_parallel(limit: u64) -> usize {
     use rayon::prelude::*;
-    todo!("implement me")
+    (0..limit).into_par_iter().filter(|&n| is_prime(n)).count()
 }
 
 #[cfg(test)]

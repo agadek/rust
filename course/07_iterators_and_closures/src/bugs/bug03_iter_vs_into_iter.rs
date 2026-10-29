@@ -13,7 +13,7 @@ pub struct Person {
 
 /// Names of adults. The caller hands over `people` and doesn't need it back.
 pub fn adult_names(people: Vec<Person>) -> Vec<String> {
-    people.iter().filter(|p| p.age >= 18).map(|p| p.name).collect()
+    people.into_iter().filter(|p| p.age >= 18).map(|p| p.name).collect()
 }
 
 #[test]

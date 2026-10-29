@@ -8,7 +8,7 @@ pub fn factorial(n: u64) -> u64 {
     for i in 2..=n {
         acc *= i;
     }
-    acc;
+    acc
 }
 
 #[test]

@@ -4,7 +4,7 @@
 //! to change, often with a `help:` line containing the fix.
 
 pub fn count_vowels(s: &str) -> usize {
-    let count = 0;
+    let mut count = 0;
     for c in s.chars() {
         if "aeiouAEIOU".contains(c) {
             count += 1;

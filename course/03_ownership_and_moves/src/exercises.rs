@@ -12,7 +12,9 @@ use std::sync::Mutex;
 /// (The parameter can be declared `mut v: Vec<i32>`: mutability belongs to
 /// the binding, and we own the value.)
 pub fn push_and_return(v: Vec<i32>, x: i32) -> Vec<i32> {
-    todo!("implement me")
+    let mut v = v;
+    v.push(x);
+    v
 }
 
 /// Returns the longest word, moving it out of the vector (no clone).
@@ -21,7 +23,7 @@ pub fn push_and_return(v: Vec<i32>, x: i32) -> Vec<i32> {
 /// Hint: `into_iter()` yields owned `String`s. `max_by_key` returns the *last*
 /// maximum on ties, so think about `reduce` or `fold` instead.
 pub fn take_longest(words: Vec<String>) -> Option<String> {
-    todo!("implement me")
+    words.into_iter().reduce(|best, w| if w.len() > best.len() { w } else { best })
 }
 
 /// Splits `s` at its first space into two owned strings, without the space.
@@ -30,7 +32,15 @@ pub fn take_longest(words: Vec<String>) -> Option<String> {
 /// Try to reuse `s`'s buffer for the first half: look at `String::split_off`
 /// and `String::truncate`. Only the second half needs a new allocation.
 pub fn split_owned(s: String) -> (String, String) {
-    todo!("implement me")
+    let mut s = s;
+    match s.find(' ') {
+        Some(i) => {
+            let rest = s.split_off(i + 1);
+            s.truncate(i);
+            (s, rest)
+        }
+        None => (s, String::new()),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -66,18 +76,18 @@ impl Inbox {
     /// Returns all messages and leaves the inbox empty. No cloning.
     /// Hint: `std::mem::take`.
     pub fn drain_all(&mut self) -> Vec<String> {
-        todo!("implement me")
+        std::mem::take(&mut self.messages)
     }
 
     /// Pins `msg`, returning the previously pinned message if any.
     /// Hint: `Option::replace` or `std::mem::replace`.
     pub fn pin(&mut self, msg: String) -> Option<String> {
-        todo!("implement me")
+        self.pinned.replace(msg)
     }
 
     /// Unpins and returns the pinned message. Hint: `Option::take`.
     pub fn unpin(&mut self) -> Option<String> {
-        todo!("implement me")
+        self.pinned.take()
     }
 }
 
@@ -91,7 +101,22 @@ impl Inbox {
 /// then `push_str` / `push`. (`words.join(" ")` works too, but do it by hand
 /// once to see how `String` grows.)
 pub fn build_sentence(words: &[&str]) -> String {
-    todo!("implement me")
+    let capacity = words.iter().map(|w| w.len()).sum::<usize>() + words.len();
+    let mut out = String::with_capacity(capacity);
+    for (i, w) in words.iter().enumerate() {
+        if i == 0 {
+            let mut chars = w.chars();
+            if let Some(c) = chars.next() {
+                out.push(c.to_ascii_uppercase());
+                out.push_str(chars.as_str());
+            }
+        } else {
+            out.push(' ');
+            out.push_str(w);
+        }
+    }
+    out.push('.');
+    out
 }
 
 // ---------------------------------------------------------------------------
@@ -136,7 +161,7 @@ pub fn scenario() {
 
 /// Your prediction of the order in which `scenario()` drops its values.
 pub fn predicted_drop_order() -> Vec<&'static str> {
-    todo!("implement me")
+    vec!["c", "b", "d", "f", "e", "a"]
 }
 
 pub fn actual_drop_order() -> Vec<&'static str> {

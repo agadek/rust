@@ -14,7 +14,7 @@ use std::path::Path;
 /// One line is enough: `collect::<Result<Vec<_>, _>>()` or `.sum()` directly
 /// on an iterator of `Result`s.
 pub fn sum_all(xs: &[&str]) -> Result<i64, ParseIntError> {
-    todo!("implement me")
+    xs.iter().map(|s| s.trim().parse::<i64>()).sum()
 }
 
 // ---------------------------------------------------------------------------
@@ -48,7 +48,12 @@ pub enum ConfigError {
 /// - `invalid bool: yes`
 impl fmt::Display for ConfigError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        todo!("implement me")
+        match self {
+            ConfigError::BadLine { line_no } => write!(f, "line {line_no}: expected key=value"),
+            ConfigError::Missing(key) => write!(f, "missing key: {key}"),
+            ConfigError::BadNumber { key, source } => write!(f, "invalid number for {key}: {source}"),
+            ConfigError::BadBool { value } => write!(f, "invalid bool: {value}"),
+        }
     }
 }
 
@@ -56,7 +61,10 @@ impl fmt::Display for ConfigError {
 /// inner `ParseIntError` for `BadNumber`, `None` otherwise.
 impl std::error::Error for ConfigError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        todo!("implement me")
+        match self {
+            ConfigError::BadNumber { source, .. } => Some(source),
+            _ => None,
+        }
     }
 }
 
@@ -76,7 +84,38 @@ impl std::error::Error for ConfigError {
 /// Hint: parse into `Option`s first, then use `ok_or(ConfigError::Missing(..))?`.
 /// For numbers, `map_err(|source| ConfigError::BadNumber { key: .., source })?`.
 pub fn parse_config(text: &str) -> Result<Config, ConfigError> {
-    todo!("implement me")
+    let mut host = None;
+    let mut port = None;
+    let mut workers = 1;
+    let mut debug = false;
+    for (i, raw) in text.lines().enumerate() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let (key, value) = line.split_once('=').ok_or(ConfigError::BadLine { line_no: i + 1 })?;
+        let (key, value) = (key.trim(), value.trim());
+        let number_err = |source| ConfigError::BadNumber { key: key.to_string(), source };
+        match key {
+            "host" => host = Some(value.to_string()),
+            "port" => port = Some(value.parse::<u16>().map_err(number_err)?),
+            "workers" => workers = value.parse::<u8>().map_err(number_err)?,
+            "debug" => {
+                debug = match value {
+                    "true" => true,
+                    "false" => false,
+                    other => return Err(ConfigError::BadBool { value: other.to_string() }),
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(Config {
+        host: host.ok_or(ConfigError::Missing("host"))?,
+        port: port.ok_or(ConfigError::Missing("port"))?,
+        workers,
+        debug,
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -108,20 +147,33 @@ pub struct KvStore {
 impl KvStore {
     /// Like a real `get`, but missing keys are an error.
     pub fn get_required(&self, key: &str) -> KvsResult<&str> {
-        todo!("implement me")
+        self.map.get(key).map(String::as_str).ok_or_else(|| KvsError::KeyNotFound(key.to_string()))
     }
 
     /// Applies one command line: `set k v` or `rm k`. Anything else is
     /// `UnknownCommand(line)`. Removing a missing key is `KeyNotFound`.
     pub fn apply(&mut self, line: &str) -> KvsResult<()> {
-        todo!("implement me")
+        let words: Vec<&str> = line.split_whitespace().collect();
+        match words.as_slice() {
+            ["set", k, v] => {
+                self.map.insert(k.to_string(), v.to_string());
+                Ok(())
+            }
+            ["rm", k] => self.map.remove(*k).map(|_| ()).ok_or_else(|| KvsError::KeyNotFound(k.to_string())),
+            _ => Err(KvsError::UnknownCommand(line.to_string())),
+        }
     }
 
     /// Reads a file of command lines and applies them all, stopping at the
     /// first error. `std::fs::read_to_string(path)?` converts `io::Error`
     /// into `KvsError::Io` automatically thanks to `#[from]`.
     pub fn load(path: &Path) -> KvsResult<KvStore> {
-        todo!("implement me")
+        let text = std::fs::read_to_string(path)?;
+        let mut store = KvStore::default();
+        for line in text.lines().filter(|l| !l.trim().is_empty()) {
+            store.apply(line)?;
+        }
+        Ok(store)
     }
 }
 
@@ -135,7 +187,9 @@ impl KvStore {
 /// `std::fs::read_to_string(path).with_context(|| format!(..))?`.
 pub fn port_from_file(path: &Path) -> anyhow::Result<u16> {
     use anyhow::Context;
-    todo!("implement me")
+    let text = std::fs::read_to_string(path).with_context(|| format!("reading config {}", path.display()))?;
+    let config = parse_config(&text).with_context(|| format!("parsing config {}", path.display()))?;
+    Ok(config.port)
 }
 
 #[cfg(test)]

@@ -6,10 +6,9 @@
 
 pub fn interleave(words: &[&str], sep: &str) -> Vec<String> {
     let mut out = Vec::new();
-    let separator = sep.to_string();
     for (i, w) in words.iter().enumerate() {
         if i > 0 {
-            out.push(separator);
+            out.push(sep.to_string());
         }
         out.push(w.to_string());
     }

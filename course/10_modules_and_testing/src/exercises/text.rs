@@ -11,7 +11,12 @@
 /// assert_eq!(slugify("  Rust   for Scala devs 2026 "), "rust-for-scala-devs-2026");
 /// ```
 pub fn slugify(title: &str) -> String {
-    todo!("implement me")
+    title
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(|w| w.to_ascii_lowercase())
+        .collect::<Vec<_>>()
+        .join("-")
 }
 
 /// Greedy word wrap: packs words into lines of at most `width` characters
@@ -25,7 +30,21 @@ pub fn slugify(title: &str) -> String {
 /// assert!(wrap("", 5).is_empty());
 /// ```
 pub fn wrap(text: &str, width: usize) -> Vec<String> {
-    todo!("implement me")
+    let mut lines = Vec::new();
+    let mut current = String::new();
+    for word in text.split_whitespace() {
+        if !current.is_empty() && current.len() + 1 + word.len() > width {
+            lines.push(std::mem::take(&mut current));
+        }
+        if !current.is_empty() {
+            current.push(' ');
+        }
+        current.push_str(word);
+    }
+    if !current.is_empty() {
+        lines.push(current);
+    }
+    lines
 }
 
 /// Truncates to at most `max_chars` characters, adding `…` if anything was
@@ -34,7 +53,13 @@ pub fn wrap(text: &str, width: usize) -> Vec<String> {
 /// Write the doc test for this function yourself, with at least one example
 /// using a non-ASCII string. (No test checks this; `cargo test` will run it.)
 pub fn truncate(s: &str, max_chars: usize) -> String {
-    todo!("implement me")
+    if s.chars().count() <= max_chars {
+        return s.to_string();
+    }
+    let keep = max_chars.saturating_sub(1);
+    let mut out: String = s.chars().take(keep).collect();
+    out.push('…');
+    out
 }
 
 #[cfg(test)]

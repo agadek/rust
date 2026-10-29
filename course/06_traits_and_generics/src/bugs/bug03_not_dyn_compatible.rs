@@ -10,7 +10,9 @@ pub trait Animal {
     fn speak(&self) -> String {
         format!("{} makes a sound", self.name())
     }
-    fn duplicate(&self) -> Self;
+    fn duplicate(&self) -> Self
+    where
+        Self: Sized;
 }
 
 #[derive(Clone)]

@@ -24,6 +24,12 @@ impl fmt::Display for AppError {
 
 impl std::error::Error for AppError {}
 
+impl From<ParseIntError> for AppError {
+    fn from(e: ParseIntError) -> Self {
+        AppError::BadNumber(e)
+    }
+}
+
 pub fn parse_percent(s: &str) -> Result<i64, AppError> {
     let n = s.parse::<i64>()?;
     if !(0..=100).contains(&n) {

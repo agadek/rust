@@ -13,11 +13,14 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 pub async fn bump(counts: Arc<Mutex<HashMap<String, u32>>>, key: String) -> u32 {
-    let mut map = counts.lock().unwrap();
-    let n = map.entry(key).or_insert(0);
-    *n += 1;
-    tokio::time::sleep(Duration::from_millis(1)).await; // e.g. write an audit log
-    *n
+    let n = {
+        let mut map = counts.lock().unwrap();
+        let n = map.entry(key).or_insert(0);
+        *n += 1;
+        *n
+    }; // guard dropped here, before the await
+    tokio::time::sleep(Duration::from_millis(1)).await;
+    n
 }
 
 #[tokio::test]

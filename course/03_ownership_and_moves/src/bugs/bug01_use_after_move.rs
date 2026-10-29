@@ -5,12 +5,12 @@
 //! There are two good fixes and one lazy one (`.clone()`). Find a good one:
 //! does `total_length` really need to own the vector?
 
-pub fn total_length(words: Vec<String>) -> usize {
+pub fn total_length(words: &[String]) -> usize {
     words.iter().map(|w| w.len()).sum()
 }
 
 pub fn report(words: Vec<String>) -> String {
-    let total = total_length(words);
+    let total = total_length(&words);
     format!("{} words, {} chars", words.len(), total)
 }
 

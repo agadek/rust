@@ -32,12 +32,12 @@ impl<'a> Iterator for Words<'a> {
 
 /// Counts the occurrences of `needle` (case-insensitive) across all lines.
 pub fn count_word(lines: &[&str], needle: &str) -> usize {
-    let mut iterators = Vec::new();
+    let mut total = 0;
     for line in lines {
         let lowered = line.to_lowercase();
-        iterators.push(Words::new(&lowered));
+        total += Words::new(&lowered).filter(|w| *w == needle).count();
     }
-    iterators.into_iter().flatten().filter(|w| *w == needle).count()
+    total
 }
 
 #[test]

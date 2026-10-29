@@ -7,9 +7,10 @@
 
 #[allow(unused_macros)] // used only by the test
 macro_rules! square {
-    ($x:expr) => {
-        $x * $x
-    };
+    ($x:expr) => {{
+        let v = $x;
+        v * v
+    }};
 }
 
 #[test]

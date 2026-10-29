@@ -7,7 +7,9 @@
 //! for side effects is a smell anyway: use a `for` loop.
 
 pub fn record_all(events: &[&str], log: &mut Vec<String>) {
-    events.iter().map(|e| log.push(e.to_uppercase()));
+    for e in events {
+        log.push(e.to_uppercase());
+    }
 }
 
 #[test]

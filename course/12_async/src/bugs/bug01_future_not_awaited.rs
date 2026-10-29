@@ -13,8 +13,8 @@ pub async fn record(log: Arc<Mutex<Vec<String>>>, entry: &str) {
 }
 
 pub async fn audit(log: Arc<Mutex<Vec<String>>>) {
-    record(log.clone(), "login");
-    record(log.clone(), "logout");
+    record(log.clone(), "login").await;
+    record(log.clone(), "logout").await;
 }
 
 #[tokio::test]

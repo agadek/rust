@@ -7,23 +7,22 @@
 //! `Mutex` (or `RwLock`). On the JVM this code would compile and corrupt
 //! data at runtime, sometimes.
 
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 use std::thread;
 
 pub fn collect_from_threads(n: u32) -> Vec<u32> {
-    let results = Rc::new(RefCell::new(Vec::new()));
+    let results = Arc::new(Mutex::new(Vec::new()));
     let mut handles = Vec::new();
     for i in 0..n {
-        let results = Rc::clone(&results);
+        let results = Arc::clone(&results);
         handles.push(thread::spawn(move || {
-            results.borrow_mut().push(i * i);
+            results.lock().unwrap().push(i * i);
         }));
     }
     for h in handles {
         h.join().unwrap();
     }
-    let mut v = results.borrow().clone();
+    let mut v = results.lock().unwrap().clone();
     v.sort();
     v
 }

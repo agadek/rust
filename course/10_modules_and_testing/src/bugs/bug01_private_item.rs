@@ -17,16 +17,19 @@ mod pricing {
         pub fn new(cents: u64) -> Self {
             Price { cents }
         }
+        pub fn cents(&self) -> u64 {
+            self.cents
+        }
     }
 
-    fn apply_discount(p: Price, percent: u64) -> Price {
+    pub(crate) fn apply_discount(p: Price, percent: u64) -> Price {
         Price { cents: p.cents * (100 - percent) / 100 }
     }
 }
 
 pub fn sale_price(cents: u64) -> u64 {
     let p = pricing::apply_discount(pricing::Price::new(cents), 20);
-    p.cents
+    p.cents()
 }
 
 #[test]

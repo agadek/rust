@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 
-pub fn get_or_default<'a>(map: &'a HashMap<String, String>, key: &'a str) -> &'a str {
+pub fn get_or_default<'a>(map: &'a HashMap<String, String>, key: &str) -> &'a str {
     map.get(key).map(String::as_str).unwrap_or("<none>")
 }
 

@@ -9,8 +9,8 @@
 /// Encodes a string as a length-prefixed frame: 2-byte big-endian length,
 /// then the bytes. Returns `None` if it doesn't fit in a frame.
 pub fn encode_frame(payload: &str) -> Option<Vec<u8>> {
-    let len = payload.len() as u8;
-    let mut out = vec![0, len];
+    let len = u16::try_from(payload.len()).ok()?;
+    let mut out = len.to_be_bytes().to_vec();
     out.extend_from_slice(payload.as_bytes());
     Some(out)
 }

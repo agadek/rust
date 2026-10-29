@@ -19,7 +19,13 @@ use std::num::ParseIntError;
 /// Rust: fold into a `HashMap` with `*map.entry(w).or_insert(0) += 1`,
 /// then `into_iter().collect::<Vec<_>>()` and `sort_by`.
 pub fn word_frequencies(text: &str) -> Vec<(String, usize)> {
-    todo!("implement me")
+    let mut counts: HashMap<String, usize> = HashMap::new();
+    for w in text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()) {
+        *counts.entry(w.to_lowercase()).or_insert(0) += 1;
+    }
+    let mut out: Vec<(String, usize)> = counts.into_iter().collect();
+    out.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    out
 }
 
 /// Groups words by length. Within a group, keep input order.
@@ -27,31 +33,40 @@ pub fn word_frequencies(text: &str) -> Vec<(String, usize)> {
 /// step 08 explains lifetimes. Just keep it as written.)
 /// `BTreeMap` keeps keys sorted, which makes the result deterministic.
 pub fn group_by_len<'a>(words: &[&'a str]) -> BTreeMap<usize, Vec<&'a str>> {
-    todo!("implement me")
+    let mut groups: BTreeMap<usize, Vec<&str>> = BTreeMap::new();
+    for w in words {
+        groups.entry(w.len()).or_default().push(w);
+    }
+    groups
 }
 
 /// Parses all, failing on the first bad one (Scala's `traverse`).
 pub fn parse_all(xs: &[&str]) -> Result<Vec<i32>, ParseIntError> {
-    todo!("implement me")
+    xs.iter().map(|s| s.parse()).collect()
 }
 
 /// Elements of `a` that are not in `b`, in `a`'s order, without duplicates.
 /// Hint: build a `HashSet` from `b`; use another one to track what you've emitted.
 pub fn difference(a: &[i32], b: &[i32]) -> Vec<i32> {
-    todo!("implement me")
+    let exclude: HashSet<&i32> = b.iter().collect();
+    let mut seen = HashSet::new();
+    a.iter().filter(|x| !exclude.contains(x) && seen.insert(**x)).copied().collect()
 }
 
 /// Pairs each element with the next: `[1, 4, 9]` → `[3, 5]` (differences).
 /// Hint: `windows(2)` or `zip` with `skip(1)`.
 pub fn deltas(xs: &[i64]) -> Vec<i64> {
-    todo!("implement me")
+    xs.windows(2).map(|w| w[1] - w[0]).collect()
 }
 
 /// The `n` items with the largest key, largest first. Takes ownership of
 /// `items` and returns some of them: no cloning needed. Generic over the item
 /// and key types, with the key computed by a closure.
 pub fn top_n_by<T, K: Ord>(items: Vec<T>, n: usize, key: impl Fn(&T) -> K) -> Vec<T> {
-    todo!("implement me")
+    let mut items = items;
+    items.sort_by_key(|x| std::cmp::Reverse(key(x)));
+    items.truncate(n);
+    items
 }
 
 // ---------------------------------------------------------------------------
@@ -79,14 +94,17 @@ impl Default for Fibonacci {
 impl Iterator for Fibonacci {
     type Item = u64;
     fn next(&mut self) -> Option<u64> {
-        todo!("implement me")
+        let out = self.curr;
+        self.curr = self.next;
+        self.next += out;
+        Some(out)
     }
 }
 
 /// Sum of the even Fibonacci numbers below `limit` (Project Euler #2).
 /// One chain: `Fibonacci::new().take_while(..).filter(..).sum()`.
 pub fn even_fib_sum(limit: u64) -> u64 {
-    todo!("implement me")
+    Fibonacci::new().take_while(|&f| f < limit).filter(|f| f % 2 == 0).sum()
 }
 
 // ---------------------------------------------------------------------------
@@ -97,17 +115,21 @@ pub fn even_fib_sum(limit: u64) -> u64 {
 /// It must own its state (`move`), and calling it mutates that state, so its
 /// type is `impl FnMut() -> u32`.
 pub fn make_counter() -> impl FnMut() -> u32 {
-    move || todo!("implement me")
+    let mut count = 0;
+    move || {
+        count += 1;
+        count
+    }
 }
 
 /// Function composition: `compose(f, g)(x) == g(f(x))` (Scala's `f andThen g`).
 pub fn compose<A, B, C>(f: impl Fn(A) -> B, g: impl Fn(B) -> C) -> impl Fn(A) -> C {
-    move |_| todo!("implement me")
+    move |x| g(f(x))
 }
 
 /// Applies `f` to `x` `n` times.
 pub fn apply_n<F: Fn(i64) -> i64>(f: F, n: usize, x: i64) -> i64 {
-    todo!("implement me")
+    (0..n).fold(x, |acc, _| f(acc))
 }
 
 /// A tiny event bus: handlers are boxed closures stored in a Vec.
@@ -121,12 +143,12 @@ pub struct EventBus {
 
 impl EventBus {
     pub fn subscribe(&mut self, handler: impl Fn(&str) -> String + 'static) {
-        todo!("implement me")
+        self.handlers.push(Box::new(handler));
     }
 
     /// Calls every handler with `event`, collecting their outputs in order.
     pub fn publish(&self, event: &str) -> Vec<String> {
-        todo!("implement me")
+        self.handlers.iter().map(|h| h(event)).collect()
     }
 }
 

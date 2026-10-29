@@ -11,7 +11,7 @@ mod geometry {
     }
 
     pub mod area {
-        use shapes::Square;
+        use super::shapes::Square;
 
         pub fn of_square(s: &Square) -> f64 {
             s.0 * s.0
@@ -20,7 +20,7 @@ mod geometry {
 }
 
 #[cfg(test)]
-use crate::geometry::{area::of_square, shapes::Square};
+use self::geometry::{area::of_square, shapes::Square};
 
 #[test]
 fn square_area() {

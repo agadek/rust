@@ -12,7 +12,11 @@ pub fn checkout(prices: &[u32]) -> (u32, Vec<String>) {
     let mut add = |p: u32| total += p;
     for p in prices {
         add(*p);
-        receipt.push(format!("+{p} = {total}"));
+    }
+    let mut running = 0;
+    for p in prices {
+        running += p;
+        receipt.push(format!("+{p} = {running}"));
     }
     (total, receipt)
 }

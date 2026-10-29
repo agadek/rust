@@ -23,29 +23,31 @@ pub trait Monoid {
 
 impl Monoid for i64 {
     fn empty() -> Self {
-        todo!("implement me")
+        0
     }
     fn combine(self, other: Self) -> Self {
-        todo!("implement me")
+        self + other
     }
 }
 
 impl Monoid for String {
     fn empty() -> Self {
-        todo!("implement me")
+        String::new()
     }
     fn combine(mut self, other: Self) -> Self {
-        todo!("implement me")
+        self.push_str(&other);
+        self
     }
 }
 
 /// Any `Vec<T>` is a monoid under concatenation (a generic impl).
 impl<T> Monoid for Vec<T> {
     fn empty() -> Self {
-        todo!("implement me")
+        Vec::new()
     }
     fn combine(mut self, other: Self) -> Self {
-        todo!("implement me")
+        self.extend(other);
+        self
     }
 }
 
@@ -54,10 +56,14 @@ impl<T> Monoid for Vec<T> {
 /// `given [A: Monoid]: Monoid[Option[A]]`.
 impl<M: Monoid> Monoid for Option<M> {
     fn empty() -> Self {
-        todo!("implement me")
+        None
     }
     fn combine(self, other: Self) -> Self {
-        todo!("implement me")
+        match (self, other) {
+            (Some(a), Some(b)) => Some(a.combine(b)),
+            (a, None) => a,
+            (None, b) => b,
+        }
     }
 }
 
@@ -68,17 +74,17 @@ pub struct Max(pub i64);
 
 impl Monoid for Max {
     fn empty() -> Self {
-        todo!("implement me")
+        Max(i64::MIN)
     }
     fn combine(self, other: Self) -> Self {
-        todo!("implement me")
+        Max(self.0.max(other.0))
     }
 }
 
 /// Folds any iterable of monoids. `I: IntoIterator<Item = M>` accepts a
 /// `Vec<M>`, an array, or any iterator.
 pub fn combine_all<M: Monoid, I: IntoIterator<Item = M>>(items: I) -> M {
-    todo!("implement me")
+    items.into_iter().fold(M::empty(), M::combine)
 }
 
 // ---------------------------------------------------------------------------
@@ -103,35 +109,35 @@ pub struct Square {
 
 impl Shape for Circle {
     fn area(&self) -> f64 {
-        todo!("implement me")
+        std::f64::consts::PI * self.r * self.r
     }
     fn name(&self) -> String {
-        todo!("implement me")
+        "circle".into()
     }
 }
 
 /// Override `describe` here: squares describe themselves as `square 2x2`.
 impl Shape for Square {
     fn area(&self) -> f64 {
-        todo!("implement me")
+        self.side * self.side
     }
     fn name(&self) -> String {
-        todo!("implement me")
+        "square".into()
     }
     fn describe(&self) -> String {
-        todo!("implement me")
+        format!("square {0}x{0}", self.side)
     }
 }
 
 /// Dynamic dispatch: a heterogeneous list, like `List[Shape]` in Scala.
 pub fn total_area(shapes: &[Box<dyn Shape>]) -> f64 {
-    todo!("implement me")
+    shapes.iter().map(|s| s.area()).sum()
 }
 
 /// Static dispatch: one concrete `S` per call site, monomorphized.
 /// Returns the shape with the largest area.
 pub fn largest<S: Shape>(shapes: &[S]) -> Option<&S> {
-    todo!("implement me")
+    shapes.iter().max_by(|a, b| a.area().total_cmp(&b.area()))
 }
 
 // ---------------------------------------------------------------------------
@@ -147,7 +153,7 @@ pub struct Vec2 {
 impl Add for Vec2 {
     type Output = Vec2;
     fn add(self, rhs: Vec2) -> Vec2 {
-        todo!("implement me")
+        Vec2 { x: self.x + rhs.x, y: self.y + rhs.y }
     }
 }
 
@@ -155,21 +161,21 @@ impl Add for Vec2 {
 impl Mul<f64> for Vec2 {
     type Output = Vec2;
     fn mul(self, k: f64) -> Vec2 {
-        todo!("implement me")
+        Vec2 { x: self.x * k, y: self.y * k }
     }
 }
 
 impl Neg for Vec2 {
     type Output = Vec2;
     fn neg(self) -> Vec2 {
-        todo!("implement me")
+        self * -1.0
     }
 }
 
 /// Formats as `(x, y)`.
 impl fmt::Display for Vec2 {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        todo!("implement me")
+        write!(f, "({}, {})", self.x, self.y)
     }
 }
 
@@ -183,7 +189,7 @@ pub struct Rgb(pub u8, pub u8, pub u8);
 /// `(255, 0, 0).into()` → `Rgb(255, 0, 0)`.
 impl From<(u8, u8, u8)> for Rgb {
     fn from(t: (u8, u8, u8)) -> Self {
-        todo!("implement me")
+        Rgb(t.0, t.1, t.2)
     }
 }
 
@@ -192,7 +198,12 @@ impl From<(u8, u8, u8)> for Rgb {
 impl TryFrom<&str> for Rgb {
     type Error = ();
     fn try_from(s: &str) -> Result<Self, Self::Error> {
-        todo!("implement me")
+        let hex = s.strip_prefix('#').ok_or(())?;
+        if hex.len() != 6 || !hex.is_ascii() {
+            return Err(());
+        }
+        let channel = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).map_err(|_| ());
+        Ok(Rgb(channel(0)?, channel(2)?, channel(4)?))
     }
 }
 
@@ -224,7 +235,8 @@ impl<T> Stack<T> {
 /// the right). This impl exists for `Stack<i32>` but not `Stack<Vec<i32>>`.
 impl<T: fmt::Display> fmt::Display for Stack<T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        todo!("implement me")
+        let parts: Vec<String> = self.items.iter().map(|i| i.to_string()).collect();
+        write!(f, "[{}>", parts.join(", "))
     }
 }
 
@@ -253,31 +265,31 @@ pub struct SortedEngine {
 
 impl KvsEngine for HashEngine {
     fn set(&mut self, key: String, value: String) {
-        todo!("implement me")
+        self.map.insert(key, value);
     }
     fn get(&self, key: &str) -> Option<String> {
-        todo!("implement me")
+        self.map.get(key).cloned()
     }
     fn remove(&mut self, key: &str) -> bool {
-        todo!("implement me")
+        self.map.remove(key).is_some()
     }
     fn keys(&self) -> Vec<String> {
-        todo!("implement me")
+        self.map.keys().cloned().collect()
     }
 }
 
 impl KvsEngine for SortedEngine {
     fn set(&mut self, key: String, value: String) {
-        todo!("implement me")
+        self.map.insert(key, value);
     }
     fn get(&self, key: &str) -> Option<String> {
-        todo!("implement me")
+        self.map.get(key).cloned()
     }
     fn remove(&mut self, key: &str) -> bool {
-        todo!("implement me")
+        self.map.remove(key).is_some()
     }
     fn keys(&self) -> Vec<String> {
-        todo!("implement me")
+        self.map.keys().cloned().collect()
     }
 }
 
@@ -285,7 +297,18 @@ impl KvsEngine for SortedEngine {
 /// returns the result of every `get` in order. Works with both engines
 /// without knowing which one it has. (Ignore malformed lines.)
 pub fn run_script<E: KvsEngine>(engine: &mut E, script: &str) -> Vec<Option<String>> {
-    todo!("implement me")
+    let mut out = Vec::new();
+    for line in script.lines() {
+        match line.split_whitespace().collect::<Vec<_>>().as_slice() {
+            ["set", k, v] => engine.set(k.to_string(), v.to_string()),
+            ["get", k] => out.push(engine.get(k)),
+            ["rm", k] => {
+                engine.remove(k);
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 #[cfg(test)]

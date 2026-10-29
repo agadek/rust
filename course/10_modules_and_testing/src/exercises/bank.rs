@@ -47,7 +47,7 @@ pub struct Account {
 
 /// Private helper: visible in this module (and its `tests` child) only.
 fn validate(amount: u64) -> Result<u64, BankError> {
-    todo!("implement me")
+    if amount == 0 { Err(BankError::InvalidAmount) } else { Ok(amount) }
 }
 
 impl Account {
@@ -70,16 +70,27 @@ impl Account {
     }
 
     pub fn deposit(&mut self, amount: u64) -> Result<(), BankError> {
-        todo!("implement me")
+        let amount = validate(amount)?;
+        self.balance += amount;
+        self.history.push(amount as i64);
+        Ok(())
     }
 
     pub fn withdraw(&mut self, amount: u64) -> Result<(), BankError> {
-        todo!("implement me")
+        let amount = validate(amount)?;
+        if amount > self.balance {
+            return Err(BankError::InsufficientFunds { needed: amount, available: self.balance });
+        }
+        self.balance -= amount;
+        self.history.push(-(amount as i64));
+        Ok(())
     }
 
     /// Moves money between accounts. Either both sides change or neither does.
     pub fn transfer(from: &mut Account, to: &mut Account, amount: u64) -> Result<(), BankError> {
-        todo!("implement me")
+        from.withdraw(amount)?;
+        to.deposit(amount).expect("withdraw already validated the amount");
+        Ok(())
     }
 }
 
@@ -119,7 +130,14 @@ mod tests {
     // accounts and BOTH histories unchanged, and return the right error.
     #[test]
     fn failed_transfer_changes_nothing() {
-        todo!("implement me")
+        let mut a = Account::new("a");
+        let mut b = Account::new("b");
+        a.deposit(10).unwrap();
+        let err = Account::transfer(&mut a, &mut b, 25).unwrap_err();
+        assert_eq!(err, BankError::InsufficientFunds { needed: 25, available: 10 });
+        assert_eq!((a.balance(), b.balance()), (10, 0));
+        assert_eq!(a.history(), &[10]);
+        assert!(b.history().is_empty());
     }
 
     // YOUR TEST: use `#[should_panic(expected = "...")]` to check that
@@ -128,6 +146,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "InvalidAmount")]
     fn zero_withdrawal_panics_when_unwrapped() {
-        todo!("implement me")
+        let mut a = Account::new("a");
+        a.withdraw(0).unwrap();
     }
 }

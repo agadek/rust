@@ -7,9 +7,9 @@
 
 use std::num::ParseIntError;
 
-pub fn parse_and_double(s: &str) -> i64 {
+pub fn parse_and_double(s: &str) -> Result<i64, ParseIntError> {
     let n: i64 = s.trim().parse()?;
-    n * 2
+    Ok(n * 2)
 }
 
 #[test]

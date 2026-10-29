@@ -10,7 +10,7 @@ use std::rc::{Rc, Weak};
 
 pub struct Folder {
     pub name: String,
-    pub parent: RefCell<Option<Rc<Folder>>>,
+    pub parent: RefCell<Option<Weak<Folder>>>,
     pub children: RefCell<Vec<Rc<Folder>>>,
 }
 
@@ -20,12 +20,12 @@ impl Folder {
     }
 
     pub fn add_child(parent: &Rc<Folder>, child: Rc<Folder>) {
-        *child.parent.borrow_mut() = Some(Rc::clone(parent));
+        *child.parent.borrow_mut() = Some(Rc::downgrade(parent));
         parent.children.borrow_mut().push(child);
     }
 
     pub fn parent_name(&self) -> Option<String> {
-        self.parent.borrow().as_ref().map(|p| p.name.clone())
+        self.parent.borrow().as_ref()?.upgrade().map(|p| p.name.clone())
     }
 }
 

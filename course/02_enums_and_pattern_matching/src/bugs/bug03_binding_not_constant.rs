@@ -6,11 +6,11 @@
 //! `const` (upper case) or a guard.
 
 pub fn describe_speed(speed: u32) -> &'static str {
-    let limit = 50;
+    const LIMIT: u32 = 50;
     match speed {
         0 => "stopped",
-        limit => "exactly at the limit",
-        _ if speed > limit => "speeding",
+        LIMIT => "exactly at the limit",
+        s if s > LIMIT => "speeding",
         _ => "fine",
     }
 }

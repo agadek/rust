@@ -15,8 +15,8 @@ pub struct Account {
 impl Account {
     /// Adds 10% interest (rounded down).
     pub fn add_interest(&self) {
-        let current = self.balance.borrow();
-        *self.balance.borrow_mut() += *current / 10;
+        let current = *self.balance.borrow(); // copy the i64 out; guard dropped at `;`
+        *self.balance.borrow_mut() += current / 10;
     }
 }
 
