@@ -1,0 +1,16 @@
+[package]
+name = "step11_concurrency"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+bug01 = []
+bug02 = []
+bug03 = []
+
+[dependencies]
+rayon = "1"

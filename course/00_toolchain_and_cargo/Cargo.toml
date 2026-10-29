@@ -1,0 +1,13 @@
+[package]
+name = "step00_toolchain_and_cargo"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+bug01 = []
+bug02 = []
+bug03 = []

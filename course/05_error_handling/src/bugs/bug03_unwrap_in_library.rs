@@ -1,0 +1,29 @@
+//! Bug 03: compiles, but a test panics with "called `Option::unwrap()` on a
+//! `None` value".
+//!
+//! The signature promises a `Result`, yet a hidden `unwrap` turns bad input
+//! into a crash. Read the panic's file:line, find every `unwrap`, and turn
+//! each into a proper error with `ok_or` / `ok_or_else` and `?`.
+
+#[derive(Debug, PartialEq)]
+pub enum HeaderError {
+    MissingColon,
+    EmptyName,
+}
+
+/// Parses an HTTP-style header line `"Name: value"`.
+pub fn parse_header(line: &str) -> Result<(String, String), HeaderError> {
+    let (name, value) = line.split_once(':').unwrap();
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(HeaderError::EmptyName);
+    }
+    Ok((name.to_string(), value.trim().to_string()))
+}
+
+#[test]
+fn headers() {
+    assert_eq!(parse_header("Host: example.com"), Ok(("Host".into(), "example.com".into())));
+    assert_eq!(parse_header(": x"), Err(HeaderError::EmptyName));
+    assert_eq!(parse_header("no colon here"), Err(HeaderError::MissingColon));
+}

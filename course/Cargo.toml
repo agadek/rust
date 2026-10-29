@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = [
+    "00_toolchain_and_cargo",
+    "01_syntax_and_structs",
+    "02_enums_and_pattern_matching",
+    "03_ownership_and_moves",
+    "04_borrowing_and_slices",
+    "05_error_handling",
+    "06_traits_and_generics",
+    "07_iterators_and_closures",
+    "08_lifetimes",
+    "09_smart_pointers",
+    "10_modules_and_testing",
+    "11_concurrency",
+    "12_async",
+    "13_macros",
+    "14_performance_and_unsafe",
+]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[workspace.lints.rust]
+# Stubs leave parameters unused until you implement them.
+unused_variables = "allow"
+dead_code = "allow"
