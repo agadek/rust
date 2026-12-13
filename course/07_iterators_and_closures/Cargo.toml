@@ -1,0 +1,13 @@
+[package]
+name = "step07_iterators_and_closures"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+bug01 = []
+bug02 = []
+bug03 = []

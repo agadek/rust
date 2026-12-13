@@ -1,0 +1,13 @@
+[package]
+name = "step01_syntax_and_structs"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+bug01 = []
+bug02 = []
+bug03 = []

@@ -1,0 +1,17 @@
+[package]
+name = "step13_macros"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+bug01 = []
+bug02 = []
+bug03 = []
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
