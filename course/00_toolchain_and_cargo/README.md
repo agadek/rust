@@ -33,12 +33,14 @@
 ```bash
 cargo run -p step00_toolchain_and_cargo --example ex01_hello_cargo
 cargo run -p step00_toolchain_and_cargo --example ex02_cargo_tour -- a b c
+cargo run -p step00_toolchain_and_cargo --example ex03_debug_fields
 ```
 
 | Example | What it shows |
 |---|---|
 | `ex01_hello_cargo` | `main`, `let`, `println!`/`dbg!`, `Debug` vs `Display`, blocks as expressions, no implicit widening |
 | `ex02_cargo_tour` | sbt → cargo cheat sheet, compile-time env vars, debug vs release |
+| `ex03_debug_fields` | why `derive(Debug)` fails with E0277 when a field isn't `Debug`, and three fixes: derive on the inner type, a hand-written `impl fmt::Debug` that redacts a field, a newtype for a foreign type (orphan rule); `Wrapper<T>` is only `Debug` when `T: Debug` |
 
 Read the source of each example top to bottom before running it.
 
