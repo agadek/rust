@@ -136,11 +136,12 @@ impl Counter {
     }
 
     pub fn increment(&mut self) {
-        todo!("implement me")
+        self.current += 1;
+        self.best = self.current.max(self.best);
     }
 
     pub fn reset(&mut self) {
-        todo!("implement me")
+        self.current = 0;
     }
 
     pub fn current(&self) -> u32 {
