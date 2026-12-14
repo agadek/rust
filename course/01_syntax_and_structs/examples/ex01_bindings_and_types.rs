@@ -33,6 +33,7 @@ fn main() {
     println!("lossless={lossless} checked={checked:?} truncated={truncated}");
 
     // Overflow-aware arithmetic when you need it:
+    println!("max: {:?}", i32::MAX);
     println!("checked_add: {:?}", i32::MAX.checked_add(1));
     println!("wrapping_add: {}", i32::MAX.wrapping_add(1));
     println!("saturating_add: {}", i32::MAX.saturating_add(1));

@@ -102,7 +102,21 @@ pub fn fizzbuzz(n: u32) -> String {
 /// Number of steps the Collatz sequence takes to reach 1 from `n` (n >= 1).
 /// Use `loop` with `break value` (a loop is an expression too).
 pub fn collatz_steps(n: u64) -> u32 {
-    todo!("implement me")
+    fn step(n: u64) -> u64 {
+        if n.is_multiple_of(2) { n / 2 } else { n * 3 + 1 }
+    }
+    let mut attempts = 0;
+    let mut state = n;
+    if n == 1 { attempts }
+    else {
+        loop {
+            attempts += 1;
+            state = step(state);
+            if state == 1 {
+                break attempts;
+            }
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
