@@ -6,7 +6,7 @@
 pub fn sum_of_squares(xs: &[i64]) -> i64 {
     let mut total = 0;
     for x in xs {
-        total = total + x * x;
+        total += x * x;
     }
     total
 }

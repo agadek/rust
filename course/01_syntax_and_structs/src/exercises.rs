@@ -17,7 +17,8 @@ impl Money {
     /// Builds a value from units and cents, e.g. `Money::new(12, 34)` is 12.34.
     /// `cents` must be in `0..100`; return `None` otherwise.
     pub fn new(units: i64, cents: i64) -> Option<Money> {
-        if (0..100).contains(&cents) { Some(Money { cents: units * 100 + (cents * units.signum()) }) } else { None }
+        let sign = if (units >= 0) { 1 } else { -1 };
+        if (0..100).contains(&cents) { Some(Money { cents: units * 100 + (cents * sign) }) } else { None }
     }
 
     pub fn from_cents(cents: i64) -> Money {
@@ -84,8 +85,7 @@ impl Rectangle {
 
     /// True if `other` fits inside `self` without rotating.
     pub fn can_hold(&self, other: &Rectangle) -> bool {
-        (self.width > other.width && self.height > other.height)
-            || self.width > other.height && self.height > other.width
+        self.width > other.width && self.height > other.height
     }
 
     /// Returns a copy scaled by `factor`. `self` is still usable afterwards
@@ -97,7 +97,7 @@ impl Rectangle {
     /// Returns a copy with a different height, using struct update syntax:
     /// `Rectangle { height, ..self }` (Scala's `copy(height = h)`).
     pub fn with_height(self, height: u32) -> Rectangle {
-        Rectangle { height: height, ..self }
+        Rectangle { height, ..self }
     }
 }
 
