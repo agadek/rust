@@ -17,7 +17,7 @@ impl Money {
     /// Builds a value from units and cents, e.g. `Money::new(12, 34)` is 12.34.
     /// `cents` must be in `0..100`; return `None` otherwise.
     pub fn new(units: i64, cents: i64) -> Option<Money> {
-        let sign = if (units >= 0) { 1 } else { -1 };
+        let sign = if units >= 0 { 1 } else { -1 };
         if (0..100).contains(&cents) { Some(Money { cents: units * 100 + (cents * sign) }) } else { None }
     }
 
