@@ -4,9 +4,9 @@
 //! that new binding disappears at the end of each iteration.
 
 pub fn sum_of_squares(xs: &[i64]) -> i64 {
-    let total = 0;
+    let mut total = 0;
     for x in xs {
-        let total = total + x * x;
+        total = total + x * x;
     }
     total
 }
