@@ -5,7 +5,7 @@
 
 pub fn http_status_class(code: u16) -> &'static str {
     match code {
-        100..=599 => "unknown",
+        100..=199 => "unknown",
         200..=299 => "success",
         300..=399 => "redirect",
         400..=499 => "client error",

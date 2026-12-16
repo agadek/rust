@@ -20,6 +20,7 @@ pub fn revenue(status: PaymentStatus) -> i64 {
         PaymentStatus::Pending => 0,
         PaymentStatus::Paid { amount_cents } => amount_cents as i64,
         PaymentStatus::Failed { .. } => 0,
+        PaymentStatus::Refunded { amount_cents } => -(amount_cents as i64),
     }
 }
 
