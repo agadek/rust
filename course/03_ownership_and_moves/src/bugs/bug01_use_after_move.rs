@@ -5,11 +5,11 @@
 //! There are two good fixes and one lazy one (`.clone()`). Find a good one:
 //! does `total_length` really need to own the vector?
 
-pub fn total_length(words: Vec<String>) -> usize {
+pub fn total_length(words: &[String]) -> usize {
     words.iter().map(|w| w.len()).sum()
 }
 
-pub fn report(words: Vec<String>) -> String {
+pub fn report(words: &[String]) -> String {
     let total = total_length(words);
     format!("{} words, {} chars", words.len(), total)
 }
@@ -17,5 +17,5 @@ pub fn report(words: Vec<String>) -> String {
 #[test]
 fn reports() {
     let words = vec!["own".to_string(), "borrow".to_string()];
-    assert_eq!(report(words), "2 words, 9 chars");
+    assert_eq!(report(&words), "2 words, 9 chars");
 }
