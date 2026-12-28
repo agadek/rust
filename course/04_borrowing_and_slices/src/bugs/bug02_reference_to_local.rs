@@ -9,7 +9,18 @@ pub fn initials(names: &[&str]) -> String {
     joined
 }
 
+/// bug02: yours is exactly the intended fix (return `String`). Shown here
+/// only as the one-expression form.
+pub fn initials_alt(names: &[&str]) -> String {
+    names.iter().filter_map(|n| n.chars().next()).collect()
+}
+
 #[test]
 fn makes_initials() {
     assert_eq!(initials(&["Martin", "Odersky"]), "MO");
+}
+
+#[test]
+fn makes_initials_alt() {
+    assert_eq!(initials_alt(&["Martin", "Odersky"]), "MO");
 }
