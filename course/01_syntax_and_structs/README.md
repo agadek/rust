@@ -11,20 +11,20 @@
 
 ## Scala → Rust
 
-| Scala | Rust | Note |
+| Scala | Rust | What it means |
 |---|---|---|
-| `val x = 1` | `let x = 1;` | |
-| `var x = 1` | `let mut x = 1;` | |
-| `final case class P(x: Int, y: Int)` | `#[derive(Debug, Clone, PartialEq)] struct P { x: i32, y: i32 }` | equality, copying, printing are opt-in |
-| companion `apply` | `impl P { fn new(..) -> Self }` | a convention |
-| methods in the class body | methods in an `impl` block; receiver is explicit: `&self`, `&mut self`, `self` | |
-| `p.copy(x = 3)` | `P { x: 3, ..p }` | |
-| `override def toString` | `impl fmt::Display for P` | then `.to_string()` is free |
-| value class / opaque type | tuple struct newtype `struct Meters(f64);` | |
-| `Unit` | `()` | a trailing `;` makes an expression `()` |
-| `Int`, `Long` | `i32`, `i64`; `usize` for lengths and indices | no implicit widening |
-| `1 to 5`, `1 until 5` | `1..=5`, `1..5` | |
-| `while`, `breakable` | `while`, `loop`, `break value`, labeled `break 'outer` | |
+| `val x = 1` | `let x = 1;` | An immutable binding, the default: the compiler rejects any later assignment to `x`. |
+| `var x = 1` | `let mut x = 1;` | A binding you may reassign and mutate through. Mutability is chosen per binding, not per type. |
+| `final case class P(x: Int, y: Int)` | `#[derive(Debug, Clone, PartialEq)] struct P { x: i32, y: i32 }` | Equality, copying and printing are opt-in: each derive generates that trait's code for the struct. |
+| companion `apply` | `impl P { fn new(..) -> Self }` | There are no constructors. `new` is an ordinary associated function that returns `Self`, by convention only. |
+| methods in the class body | methods in an `impl` block; receiver is explicit: `&self`, `&mut self`, `self` | Data and methods are declared apart. The receiver says how a method uses the value: `&self` reads it, `&mut self` changes it, `self` consumes it. |
+| `p.copy(x = 3)` | `P { x: 3, ..p }` | Builds a new struct with `x` set and every other field taken from `p`. Fields that aren't `Copy` are moved out of `p`. |
+| `override def toString` | `impl fmt::Display for P` | Implementing `Display` defines the user-facing text; then `{}` formatting and `.to_string()` come free. |
+| value class / opaque type | tuple struct newtype `struct Meters(f64);` | A wrapper with one unnamed field: a distinct type at zero runtime cost, so `Meters` and a bare `f64` can't be mixed up. |
+| `Unit` | `()` | The unit type, a value meaning "nothing interesting". A trailing `;` turns an expression into a statement whose value is `()`. |
+| `Int`, `Long` | `i32`, `i64`; `usize` for lengths and indices | Sizes are explicit, `usize` is the pointer-sized type for lengths and indices, and numbers never widen implicitly: convert with `From`, `TryFrom` or `as`. |
+| `1 to 5`, `1 until 5` | `1..=5`, `1..5` | `a..b` excludes the end, `a..=b` includes it. Ranges are values you can iterate over or slice with. |
+| `while`, `breakable` | `while`, `loop`, `break value`, labeled `break 'outer` | `loop` repeats forever until a `break`, which can hand back a value; a label like `'outer` lets you break out of an enclosing loop. |
 
 ## Read
 

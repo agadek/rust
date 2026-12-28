@@ -11,16 +11,16 @@
 
 ## Scala → Rust
 
-| Concept | Rust |
-|---|---|
-| read-only view of a value | `&T`: shared borrow, any number at once |
-| mutable access | `&mut T`: exclusive, exactly one, no readers meanwhile |
-| `Seq[A]` parameter | `&[T]`: accepts `&Vec<T>`, arrays, sub-slices |
-| `String` parameter | `&str`: accepts `&String`, literals, substrings |
-| `ConcurrentModificationException` | compile error E0502 |
-| `map.getOrElseUpdate(k, ..)` | `map.entry(k).or_insert(..)` |
-| `buf.slice(a, b)` (copies) | `&v[a..b]` (a view, no copy) |
-| returning a new collection | return an owned `Vec`/`String`; you can't return a reference to a local |
+| Concept | Rust | What it means |
+|---|---|---|
+| read-only view of a value | `&T`: shared borrow, any number at once | A read-only reference. Many can exist at once, and the value can't change while any of them is in use. |
+| mutable access | `&mut T`: exclusive, exactly one, no readers meanwhile | A reference that may change the value. While it is in use, no other reference to that value may be used. |
+| `Seq[A]` parameter | `&[T]`: accepts `&Vec<T>`, arrays, sub-slices | A slice is a pointer plus a length over elements stored side by side. Taking `&[T]` lets callers pass any of these without copying. |
+| `String` parameter | `&str`: accepts `&String`, literals, substrings | A borrowed view of UTF-8 text. Taking `&str` accepts every kind of string, so it is the usual parameter type. |
+| `ConcurrentModificationException` | compile error E0502 | Changing a collection while you iterate over it, or hold a reference into it, is rejected at compile time instead of failing at run time. |
+| `map.getOrElseUpdate(k, ..)` | `map.entry(k).or_insert(..)` | Looks the key up once and returns a handle to insert or update in place: one lookup, and no clash between a read borrow and a write borrow. |
+| `buf.slice(a, b)` (copies) | `&v[a..b]` (a view, no copy) | Borrows part of the vector without copying anything; it panics if the range is out of bounds. |
+| returning a new collection | return an owned `Vec`/`String`; you can't return a reference to a local | A local is dropped when the function returns, so a reference to it would dangle. Return the owned value and the caller becomes its owner. |
 
 ## Read
 

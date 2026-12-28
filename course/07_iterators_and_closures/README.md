@@ -12,18 +12,18 @@
 
 ## Scala → Rust
 
-| Scala | Rust |
-|---|---|
-| strict `list.map(f).filter(p)` | lazy `v.iter().map(f).filter(p).collect::<Vec<_>>()` |
-| `foldLeft` / `reduce` / `scanLeft` | `fold` / `reduce` / `scan` |
-| `flatMap` / `collect { case }` | `flat_map` / `filter_map` |
-| `zipWithIndex` | `enumerate()` (index first) |
-| `groupBy` | fold into a `HashMap`/`BTreeMap` via `entry` |
-| `sliding(n)` / `grouped(n)` | `windows(n)` / `chunks(n)` on slices |
-| `traverse` / `sequence` | `collect::<Result<Vec<_>, _>>()` / `collect::<Option<Vec<_>>>()` |
-| `A => B` | `impl Fn(A) -> B`, `Box<dyn Fn(A) -> B>`, `fn(A) -> B` |
-| closures capture by reference (GC) | closures capture by `&`, `&mut`, or by value with `move` |
-| `Iterator[A]` with `hasNext`/`next` | `Iterator` with `type Item` and `fn next(&mut self) -> Option<Item>` |
+| Scala | Rust | What it means |
+|---|---|---|
+| strict `list.map(f).filter(p)` | lazy `v.iter().map(f).filter(p).collect::<Vec<_>>()` | Adapters like `map` and `filter` do nothing on their own; the work happens when something consumes the iterator, such as `collect`. |
+| `foldLeft` / `reduce` / `scanLeft` | `fold` / `reduce` / `scan` | Same operations. `reduce` returns an `Option` because the iterator might be empty. |
+| `flatMap` / `collect { case }` | `flat_map` / `filter_map` | `filter_map` keeps the values for which the closure returns `Some`, which is how you do `collect` with a partial function. |
+| `zipWithIndex` | `enumerate()` (index first) | Yields `(index, item)` pairs, index first. |
+| `groupBy` | fold into a `HashMap`/`BTreeMap` via `entry` | There is no built-in `groupBy`: you fold into a map with `entry(key).or_default().push(..)`. |
+| `sliding(n)` / `grouped(n)` | `windows(n)` / `chunks(n)` on slices | `windows` gives overlapping sub-slices, `chunks` non-overlapping ones. Both are views, not copies. |
+| `traverse` / `sequence` | `collect::<Result<Vec<_>, _>>()` / `collect::<Option<Vec<_>>>()` | The target type picks the behavior: collecting into `Result` or `Option` stops at the first `Err` or `None`. |
+| `A => B` | `impl Fn(A) -> B`, `Box<dyn Fn(A) -> B>`, `fn(A) -> B` | Three ways to take a function: `impl Fn` is generic (fast, one concrete type), `Box<dyn Fn>` is any closure behind a pointer, `fn` is a plain function pointer with no captures. |
+| closures capture by reference (GC) | closures capture by `&`, `&mut`, or by value with `move` | A closure borrows what it uses by default. `move` makes it take ownership, which it needs to outlive the current scope or go to another thread. |
+| `Iterator[A]` with `hasNext`/`next` | `Iterator` with `type Item` and `fn next(&mut self) -> Option<Item>` | Implement one method, `next`, returning `Some(item)` or `None` at the end; every adapter then comes free. |
 
 ## Read
 

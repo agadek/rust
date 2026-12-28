@@ -14,18 +14,18 @@
 
 Rust's `Future` is closer to **cats-effect `IO` / ZIO** than to `scala.concurrent.Future`.
 
-| Scala | Rust |
-|---|---|
-| `Future { .. }` starts eagerly | an `async fn` call does nothing until `.await`ed or spawned |
-| `ExecutionContext` / `IORuntime` | a runtime crate: `tokio` (`#[tokio::main]`, `#[tokio::test]`) |
-| for-comprehension over `IO` | `async { let a = f().await?; .. }` |
-| `IO.start` / fibers | `tokio::spawn` (needs `Send + 'static`) |
-| `parMapN`, `IO.race` | `tokio::join!`, `tokio::select!` |
-| fiber interruption | dropping a future cancels it at its current `.await` |
-| `IO.blocking` | `tokio::task::spawn_blocking` |
-| `Semaphore`, `Queue`, `Deferred` | `tokio::sync::{Semaphore, mpsc, oneshot}` |
-| Akka actor with ask | task + `mpsc` + `oneshot` reply |
-| fs2 / ZStream / Akka Streams | `Stream` (`futures`, `tokio-stream`) |
+| Scala | Rust | What it means |
+|---|---|---|
+| `Future { .. }` starts eagerly | an `async fn` call does nothing until `.await`ed or spawned | A future only describes work; nothing runs until it is awaited or handed to the runtime. |
+| `ExecutionContext` / `IORuntime` | a runtime crate: `tokio` (`#[tokio::main]`, `#[tokio::test]`) | The language has no built-in executor. `tokio` supplies one, and its attribute macros start it for `main` and for tests. |
+| for-comprehension over `IO` | `async { let a = f().await?; .. }` | `.await` waits for each step in order, and `?` still returns early on an error. |
+| `IO.start` / fibers | `tokio::spawn` (needs `Send + 'static`) | Runs the future as an independent task. It must own its data (`'static`) and be safe to move between threads (`Send`). |
+| `parMapN`, `IO.race` | `tokio::join!`, `tokio::select!` | `join!` waits for all futures together; `select!` takes whichever finishes first and drops the rest. |
+| fiber interruption | dropping a future cancels it at its current `.await` | Dropping a future stops it at the `.await` where it was paused, so cleanup belongs in `Drop`, not in code after the await. |
+| `IO.blocking` | `tokio::task::spawn_blocking` | Moves blocking or CPU-heavy work to a separate thread pool so it doesn't stall the threads that run async tasks. |
+| `Semaphore`, `Queue`, `Deferred` | `tokio::sync::{Semaphore, mpsc, oneshot}` | Async versions of the classic primitives: `mpsc` is a queue with many senders, `oneshot` carries a single reply value. |
+| Akka actor with ask | task + `mpsc` + `oneshot` reply | An actor is a task that owns its state and reads messages from an `mpsc`; a request carries a `oneshot` sender for the reply. |
+| fs2 / ZStream / Akka Streams | `Stream` (`futures`, `tokio-stream`) | The async version of `Iterator`: it yields items over time, read with `while let Some(x) = s.next().await`. |
 
 You'll see `Pin` in error messages. It means "this value must not move in
 memory" (async state machines can point into themselves). `Box::pin(fut)`

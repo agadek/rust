@@ -17,15 +17,15 @@ question never comes up. A lifetime is the compiler's name for "where this
 reference is valid". Annotations *describe relationships*; they never
 extend or shorten how long anything lives.
 
-| Situation | Rust |
-|---|---|
-| result borrows from one of several inputs | `fn f<'a>(x: &'a str, y: &str) -> &'a str` |
-| one input reference | elided: `fn f(x: &str) -> &str` |
-| method returning a view of `self` | elided: `fn f(&self) -> &str` |
-| struct holding a view | `struct Excerpt<'a> { part: &'a str }` |
-| iterator yielding views of its input | `impl<'a> Iterator for Tok<'a> { type Item = &'a str; }` |
-| "maybe allocated" result | `Cow<'a, str>` |
-| "no expiring borrows inside" | `T: 'static` (e.g. `String` qualifies) |
+| Situation | Rust | What it means |
+|---|---|---|
+| result borrows from one of several inputs | `fn f<'a>(x: &'a str, y: &str) -> &'a str` | Says the result borrows from `x`, so the caller knows it is `x` (not `y`) that must stay alive while the result is used. |
+| one input reference | elided: `fn f(x: &str) -> &str` | With a single input reference the compiler assumes the output borrows from it, so you write no annotation. |
+| method returning a view of `self` | elided: `fn f(&self) -> &str` | In a method the output is assumed to borrow from `self`. |
+| struct holding a view | `struct Excerpt<'a> { part: &'a str }` | The struct holds a reference, so it can't outlive the text it points into; `'a` names how long that text lives. |
+| iterator yielding views of its input | `impl<'a> Iterator for Tok<'a> { type Item = &'a str; }` | Each item borrows from the original input, not from the iterator, so items can be kept after the iterator is gone. |
+| "maybe allocated" result | `Cow<'a, str>` | Either a borrowed `&str` or an owned `String`, decided at run time, so you allocate only when you actually have to change something. |
+| "no expiring borrows inside" | `T: 'static` (e.g. `String` qualifies) | The type holds no references that could expire, so the value can be kept as long as you like. Owned types like `String` qualify. |
 
 ## Read
 

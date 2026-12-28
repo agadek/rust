@@ -11,19 +11,19 @@
 
 ## Scala → Rust
 
-| Scala | Rust |
-|---|---|
-| packages, loosely tied to directories | modules, declared explicitly with `mod x;` |
-| public by default | **private** by default |
-| `private[pkg]`, `protected` | `pub(crate)`, `pub(super)`; no `protected` (no inheritance) |
-| `import a.b.{C, D => E}` | `use a::b::{C, D as E};` |
-| package object exports | `pub use` re-exports |
-| sbt subprojects | workspace members (this `course/` folder) |
-| `src/test/scala` | `#[cfg(test)] mod tests` in the same file + `tests/*.rs` |
-| scaladoc | `///` doc comments; code blocks in them run as tests |
-| `intercept[E]` | `#[should_panic(expected = "..")]` or assert on a `Result` |
-| scopt / decline | `clap` with `#[derive(Parser)]` |
-| sbt settings per config | cargo features (`[features]`) and `#[cfg(..)]` |
+| Scala | Rust | What it means |
+|---|---|---|
+| packages, loosely tied to directories | modules, declared explicitly with `mod x;` | The module tree is declared in code: `mod x;` loads `x.rs` or `x/mod.rs`. A file nobody declares isn't compiled at all. |
+| public by default | **private** by default | Everything is visible only inside its own module and its children until marked `pub`. |
+| `private[pkg]`, `protected` | `pub(crate)`, `pub(super)`; no `protected` (no inheritance) | `pub(crate)` is visible across the whole crate but not to its users; `pub(super)` only to the parent module. |
+| `import a.b.{C, D => E}` | `use a::b::{C, D as E};` | Same idea: brings names into scope, with `as` to rename. |
+| package object exports | `pub use` re-exports | Re-exports a name from somewhere else, so users see a flat public API whatever the internal layout. |
+| sbt subprojects | workspace members (this `course/` folder) | Several packages built together, sharing one lock file and one `target/` folder. |
+| `src/test/scala` | `#[cfg(test)] mod tests` in the same file + `tests/*.rs` | Unit tests live in a module compiled only for tests and can see private items; `tests/` holds integration tests that see only the public API. |
+| scaladoc | `///` doc comments; code blocks in them run as tests | Doc comments become the HTML docs, and the code blocks in them are compiled and run by `cargo test`. |
+| `intercept[E]` | `#[should_panic(expected = "..")]` or assert on a `Result` | Expects the test to panic with a message containing that text. For errors returned as values, assert on the `Err` instead. |
+| scopt / decline | `clap` with `#[derive(Parser)]` | Describe the arguments as a struct; the derive generates the parsing, validation and `--help`. |
+| sbt settings per config | cargo features (`[features]`) and `#[cfg(..)]` | Named compile-time switches: `#[cfg(feature = "x")]` includes code only when feature `x` is on. |
 
 ## Read
 

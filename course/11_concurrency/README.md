@@ -12,17 +12,17 @@
 
 ## Scala → Rust
 
-| Scala / JVM | Rust |
-|---|---|
-| `new Thread`, `ExecutorService` | `thread::spawn`, `thread::scope`, your own pool, rayon |
-| `synchronized`, `ReentrantLock` | `Mutex<T>`: the lock owns the data |
-| `ReadWriteLock` | `RwLock<T>` |
-| `AtomicInteger`, `@volatile` | `AtomicUsize` etc. with an explicit `Ordering` |
-| `BlockingQueue`, Akka mailbox | `mpsc::channel`, `sync_channel` (bounded), `crossbeam-channel` |
-| parallel collections `.par` | rayon `.par_iter()` |
-| `lazy val` / holder idiom | `LazyLock`, `OnceLock` |
-| data races: possible, found in production | data races: **compile errors** (`Send`/`Sync`) |
-| deadlocks: possible | deadlocks: still possible (see bug03) |
+| Scala / JVM | Rust | What it means |
+|---|---|---|
+| `new Thread`, `ExecutorService` | `thread::spawn`, `thread::scope`, your own pool, rayon | `thread::spawn` starts an OS thread; `thread::scope` lets threads borrow local data because they all finish before the scope ends; rayon gives a ready-made pool. |
+| `synchronized`, `ReentrantLock` | `Mutex<T>`: the lock owns the data | The data lives inside the `Mutex`, so you can reach it only by locking; the lock is released when the guard is dropped. |
+| `ReadWriteLock` | `RwLock<T>` | Many readers or one writer at a time. |
+| `AtomicInteger`, `@volatile` | `AtomicUsize` etc. with an explicit `Ordering` | Lock-free counters and flags. The `Ordering` says which other memory writes become visible along with it; `SeqCst` is the safe default. |
+| `BlockingQueue`, Akka mailbox | `mpsc::channel`, `sync_channel` (bounded), `crossbeam-channel` | Pass values from producers to a consumer. Sending moves the value, so the two sides never share it; `sync_channel` blocks when full. |
+| parallel collections `.par` | rayon `.par_iter()` | Replace `iter()` with `par_iter()` to spread the work over all cores. |
+| `lazy val` / holder idiom | `LazyLock`, `OnceLock` | `LazyLock` is initialized on first use, safely across threads; `OnceLock` is set once by your code at run time. |
+| data races: possible, found in production | data races: **compile errors** (`Send`/`Sync`) | `Send` means a value may move to another thread, `Sync` that it may be shared between threads. The compiler checks both, so unsafe sharing doesn't compile. |
+| deadlocks: possible | deadlocks: still possible (see bug03) | The compiler prevents data races, not deadlocks: two threads taking two locks in opposite order still hang. |
 
 ## Read
 
