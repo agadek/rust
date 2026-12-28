@@ -11,17 +11,17 @@
 
 ## Scala → Rust
 
-| Scala | Rust |
-|---|---|
-| `Either[E, A]` / `Try[A]` | `Result<T, E>` |
-| `for { a <- fa; b <- fb(a) } yield ..` | `let a = fa?; let b = fb(a)?;` |
-| `sealed trait AppError` | `enum AppError` + `Display` + `Error` (or `#[derive(thiserror::Error)]`) |
-| `leftMap(toAppError)` | `impl From<E> for AppError`; `?` converts automatically |
-| `xs.traverse(parse)` | `xs.iter().map(parse).collect::<Result<Vec<_>, _>>()` |
-| `Throwable.getCause` | `Error::source()` |
-| `throw` / exceptions | `panic!`: unrecoverable, for bugs |
-| `.get` on `Option`/`Try` | `.unwrap()` / `.expect("reason")` |
-| ZIO/cats error context | `anyhow::Context::context` / `with_context` |
+| Scala | Rust | What it means |
+|---|---|---|
+| `Either[E, A]` / `Try[A]` | `Result<T, E>` | The one type for an operation that can fail: `Ok(value)` or `Err(error)`. Errors are values you return, never thrown. |
+| `for { a <- fa; b <- fb(a) } yield ..` | `let a = fa?; let b = fb(a)?;` | `?` unwraps `Ok`, or returns the `Err` from the current function at once. It replaces the for-comprehension. |
+| `sealed trait AppError` | `enum AppError` + `Display` + `Error` (or `#[derive(thiserror::Error)]`) | A closed set of failure cases. `Display` gives the message and the `Error` trait makes it a standard error; `thiserror` writes both for you. |
+| `leftMap(toAppError)` | `impl From<E> for AppError`; `?` converts automatically | Tells `?` how to turn a library's error into yours, so the conversion happens by itself at every `?`. |
+| `xs.traverse(parse)` | `xs.iter().map(parse).collect::<Result<Vec<_>, _>>()` | `collect` turns many results into one: `Ok` with all the values, or the first `Err`, stopping there. |
+| `Throwable.getCause` | `Error::source()` | Returns the lower-level error that caused this one, so you can walk the chain of causes. |
+| `throw` / exceptions | `panic!`: unrecoverable, for bugs | A panic unwinds and ends the thread (usually the program). It is for bugs and broken invariants, not for failures you expect. |
+| `.get` on `Option`/`Try` | `.unwrap()` / `.expect("reason")` | Takes the value out or panics. `expect` does the same with your message, which should say why you believed it couldn't fail. |
+| ZIO/cats error context | `anyhow::Context::context` / `with_context` | `anyhow::Error` holds any error, and `context` adds a line of explanation as it travels up. Good for applications, less so for libraries. |
 
 ## Read
 

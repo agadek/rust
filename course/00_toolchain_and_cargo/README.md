@@ -10,17 +10,17 @@
 
 ## Scala → Rust
 
-| Scala | Rust |
-|---|---|
-| sbt / Mill / scala-cli | `cargo` |
-| `build.sbt` | `Cargo.toml` (declarative, no code in the build) |
-| multi-project build | cargo workspace (this `course/` folder is one) |
-| Maven Central / javadoc.io | crates.io / docs.rs |
-| scalafmt / scalafix | `cargo fmt` / `cargo clippy` |
-| Metals | rust-analyzer |
-| ScalaTest / MUnit | built-in `#[test]` and doc tests |
-| `case class` `toString` | `#[derive(Debug)]` + `{:?}` |
-| `println(s"..$x")` | `println!("..{x}")` |
+| Scala | Rust | What it means |
+|---|---|---|
+| sbt / Mill / scala-cli | `cargo` | One tool builds, tests, runs, fetches dependencies, writes docs and publishes, so there is no plugin set to assemble. |
+| `build.sbt` | `Cargo.toml` (declarative, no code in the build) | The build is plain data: name, version, dependencies, features. Custom build logic, if any, goes in a separate `build.rs`. |
+| multi-project build | cargo workspace (this `course/` folder is one) | Several packages share one `Cargo.lock` and one `target/` folder; pick one with `-p name`. |
+| Maven Central / javadoc.io | crates.io / docs.rs | crates.io hosts the packages; docs.rs builds and hosts the API docs of every published version automatically. |
+| scalafmt / scalafix | `cargo fmt` / `cargo clippy` | `cargo fmt` formats code in the one standard style; clippy is a linter that suggests more idiomatic or more correct code. |
+| Metals | rust-analyzer | The language server your editor talks to for completion, inline types and go to definition. |
+| ScalaTest / MUnit | built-in `#[test]` and doc tests | Tests need no library: mark a function with `#[test]`, and code examples in doc comments are compiled and run as tests too. |
+| `case class` `toString` | `#[derive(Debug)]` + `{:?}` | Types don't print themselves. Deriving `Debug` generates a developer-facing printout, which `{:?}` uses. |
+| `println(s"..$x")` | `println!("..{x}")` | The `!` means a macro. The format string is checked at compile time, and `{x}` inserts a variable that is in scope. |
 
 ## Read
 

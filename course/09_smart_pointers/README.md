@@ -11,16 +11,16 @@
 
 ## Scala → Rust
 
-| Need | Scala / JVM | Rust |
-|---|---|---|
-| heap allocation, one owner | every object | `Box<T>` |
-| recursive ADT | `case class Node(l: Tree, r: Tree)` | `Node(Box<Tree>, Box<Tree>)` |
-| shared ownership, one thread | references + GC | `Rc<T>` |
-| shared ownership, many threads | references + GC | `Arc<T>` |
-| a `var` inside a shared object | just mutate it | `Cell<T>` / `RefCell<T>` |
-| persistent `List` with shared tails | `x :: xs` | `Rc`-linked nodes (exercise 1) |
-| object graphs with cycles | just do it | indices into a `Vec` (arena), or `Rc` + `Weak` |
-| GC collects cycles | yes | `Rc` cycles leak: use `Weak` for back-pointers |
+| Need | Scala / JVM | Rust | What it means |
+|---|---|---|---|
+| heap allocation, one owner | every object | `Box<T>` | Puts one value on the heap with a single owner; it is freed when the `Box` is dropped. |
+| recursive ADT | `case class Node(l: Tree, r: Tree)` | `Node(Box<Tree>, Box<Tree>)` | A type can't contain itself directly (its size would be infinite), so `Box` puts the inner part behind a pointer. |
+| shared ownership, one thread | references + GC | `Rc<T>` | Reference counted: clones share one value, which is freed when the last `Rc` goes. Not thread-safe, which makes it cheaper. |
+| shared ownership, many threads | references + GC | `Arc<T>` | Atomically reference counted: the same as `Rc`, but safe to share between threads. |
+| a `var` inside a shared object | just mutate it | `Cell<T>` / `RefCell<T>` | Interior mutability: change a value through a shared reference. `RefCell` checks the borrow rules at run time and panics if they are broken. |
+| persistent `List` with shared tails | `x :: xs` | `Rc`-linked nodes (exercise 1) | Several lists share one tail through `Rc`, just as `x :: xs` shares `xs`. |
+| object graphs with cycles | just do it | indices into a `Vec` (arena), or `Rc` + `Weak` | Ownership must form a tree, so a graph with cycles is stored as a `Vec` of nodes that refer to each other by index, or uses `Weak` back-links. |
+| GC collects cycles | yes | `Rc` cycles leak: use `Weak` for back-pointers | A cycle of `Rc`s never drops to a count of zero, so it is never freed. `Weak` is a pointer that doesn't keep its target alive, which breaks the cycle. |
 
 ## Read
 

@@ -11,14 +11,14 @@
 
 ## Scala → Rust
 
-| Scala | Rust |
-|---|---|
-| Scala 3 `inline` / quotes and splices | `macro_rules!`: hygienic pattern-matching on token trees |
-| Scala 2 def macros, compiler plugins | procedural macros: a separate crate, `TokenStream` in and out (`syn` + `quote`) |
-| circe `deriveCodec`, Magnolia | `#[derive(Serialize, Deserialize)]` (serde) |
-| `s"..."`, `f"..."` interpolators | `format!`, `println!`, `write!` (checked at compile time) |
-| `@main`, annotations | attribute macros like `#[tokio::main]`, `#[test]` |
-| by-name parameters evaluated twice | macro args pasted twice are evaluated twice (bug03) |
+| Scala | Rust | What it means |
+|---|---|---|
+| Scala 3 `inline` / quotes and splices | `macro_rules!`: hygienic pattern-matching on token trees | Matches the input tokens against patterns and pastes them into a template. Names created inside don't clash with the caller's (hygiene). |
+| Scala 2 def macros, compiler plugins | procedural macros: a separate crate, `TokenStream` in and out (`syn` + `quote`) | A Rust function that runs inside the compiler, taking tokens and returning new tokens; it must live in a crate of its own. |
+| circe `deriveCodec`, Magnolia | `#[derive(Serialize, Deserialize)]` (serde) | Generates serialization and deserialization code for your type at compile time; the format, such as JSON, comes from a separate crate. |
+| `s"..."`, `f"..."` interpolators | `format!`, `println!`, `write!` (checked at compile time) | The format string is parsed at compile time, so a wrong number or type of arguments is a compile error. |
+| `@main`, annotations | attribute macros like `#[tokio::main]`, `#[test]` | An attribute that rewrites the item it sits on; for example `#[tokio::main]` wraps `main` in a runtime. |
+| by-name parameters evaluated twice | macro args pasted twice are evaluated twice (bug03) | A macro pastes the expression, not its value, so using an argument twice runs it twice. Bind it to a local with `let` first. |
 
 ## Read
 

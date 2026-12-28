@@ -11,19 +11,19 @@
 
 ## Scala → Rust
 
-| Scala | Rust |
-|---|---|
-| `sealed trait` + `case class`es / Scala 3 `enum` | `enum` with tuple-like or struct-like variants |
-| `x match { case P(a) if a > 0 => }` | `match x { P(a) if a > 0 => }` |
-| `case p @ Point(_, _)` | `p @ Point { .. }` |
-| `case _: Foo` (type test) | no equivalent: variants are not types |
-| `case limit =>` / `` case `limit` => `` | binding / `const LIMIT` or a guard (see bug03) |
-| `Option[A]` | `Option<T>` |
-| `Either[E, A]` | `Result<T, E>` (success first) |
-| `flatMap` / `getOrElse` / `fold` | `and_then` / `unwrap_or` / `map_or` |
-| for-comprehension over `Option` | `?` in a function returning `Option` |
-| recursive `case class Add(l: Expr, r: Expr)` | `Add(Box<Expr>, Box<Expr>)` |
-| non-exhaustive match: warning | non-exhaustive match: **error** |
+| Scala | Rust | What it means |
+|---|---|---|
+| `sealed trait` + `case class`es / Scala 3 `enum` | `enum` with tuple-like or struct-like variants | One type with a fixed set of variants, each optionally carrying data: a closed sum type, like a sealed hierarchy. |
+| `x match { case P(a) if a > 0 => }` | `match x { P(a) if a > 0 => }` | Same shape: a pattern, with an optional `if` guard that must also hold. |
+| `case p @ Point(_, _)` | `p @ Point { .. }` | Binds the whole matched value to a name while also checking its shape. |
+| `case _: Foo` (type test) | no equivalent: variants are not types | Variants are not separate types, so no value is typed as just one variant and there is nothing to type-test; you match on the enum. |
+| `case limit =>` / `` case `limit` => `` | binding / `const LIMIT` or a guard (see bug03) | A lowercase name in a pattern always binds a new variable and matches anything. To compare with a value, use an uppercase `const` or a guard. |
+| `Option[A]` | `Option<T>` | Same idea: `Some(value)` or `None`. There is no `null` behind it. |
+| `Either[E, A]` | `Result<T, E>` (success first) | `Ok(value)` or `Err(error)`. Success comes first in the type parameters, the reverse of `Either`. |
+| `flatMap` / `getOrElse` / `fold` | `and_then` / `unwrap_or` / `map_or` | Same operations, other names: `and_then` chains a step that may fail, `unwrap_or` gives a default, `map_or` maps or gives a default. |
+| for-comprehension over `Option` | `?` in a function returning `Option` | Inside a function returning `Option`, `x?` unwraps `Some` or returns `None` from the function at once. |
+| recursive `case class Add(l: Expr, r: Expr)` | `Add(Box<Expr>, Box<Expr>)` | A type can't contain itself directly, since its size would be infinite. `Box` puts the inner value on the heap behind a pointer. |
+| non-exhaustive match: warning | non-exhaustive match: **error** | Forgetting a variant doesn't compile, so adding a variant shows you every `match` to update. |
 
 ## Read
 

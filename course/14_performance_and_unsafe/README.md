@@ -12,14 +12,14 @@
 
 ## Scala → Rust
 
-| JVM | Rust |
-|---|---|
-| JIT, warmup | ahead-of-time LLVM; no warmup, but always benchmark `--release` |
-| JMH | criterion (`cargo bench`) |
-| async-profiler, JFR | `cargo flamegraph`, `samply`, `perf`, Instruments |
-| cheap allocation + GC | each allocation is an allocator call; count them in hot paths |
-| boxed `Option`, boxed generics | zero-cost `Option` (niche optimization), monomorphized generics |
-| `sun.misc.Unsafe`, JNI | `unsafe` blocks, `extern "C"`, `bindgen`, `jni` crate |
+| JVM | Rust | What it means |
+|---|---|---|
+| JIT, warmup | ahead-of-time LLVM; no warmup, but always benchmark `--release` | Code is fully optimized at compile time, so it is fast from the first call, but debug builds are slow: always measure with `--release`. |
+| JMH | criterion (`cargo bench`) | Runs a benchmark many times and reports statistics, and how much it changed since the last run. |
+| async-profiler, JFR | `cargo flamegraph`, `samply`, `perf`, Instruments | Sampling profilers that show where the time goes; a flamegraph draws that as a chart. |
+| cheap allocation + GC | each allocation is an allocator call; count them in hot paths | Allocation is not almost free as on the JVM; avoiding allocations in hot loops (reuse buffers, borrow instead of copy) often matters most. |
+| boxed `Option`, boxed generics | zero-cost `Option` (niche optimization), monomorphized generics | `Option` of a reference or `Box` takes no extra space (the null value stands for `None`), and generics are compiled per type with no boxing. |
+| `sun.misc.Unsafe`, JNI | `unsafe` blocks, `extern "C"`, `bindgen`, `jni` crate | `unsafe` allows a few extra operations, such as dereferencing raw pointers and calling C; you promise the rules hold where the compiler can't check them. |
 
 ## Read
 

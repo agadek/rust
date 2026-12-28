@@ -21,14 +21,14 @@ lives on a GC heap and any number of references can share it. In Rust:
 4. Cheap stack types implement **`Copy`** and are copied instead of moved.
 5. **`.clone()`** is an explicit deep copy: visible, because it costs something.
 
-| Scala habit | Rust |
-|---|---|
-| pass a collection and keep using it | pass `&v` / `&[T]` (borrow: step 04) or clone |
-| `try { } finally { close() }`, `Using` | nothing to write: `Drop` runs at scope end |
-| `a + b` on strings | `a + &b` moves `a` and reuses its buffer |
-| `val x = obj.field` (shares) | `let x = obj.field;` **moves** the field out (or copies if `Copy`) |
-| immutability makes sharing safe | single ownership makes mutation safe |
-| GC pauses | none: memory is freed at the drop point |
+| Scala habit | Rust | What it means |
+|---|---|---|
+| pass a collection and keep using it | pass `&v` / `&[T]` (borrow: step 04) or clone | Passing by value moves it into the function and you lose it. Lend it with `&` instead, or `.clone()` if the callee must keep its own copy. |
+| `try { } finally { close() }`, `Using` | nothing to write: `Drop` runs at scope end | `Drop` runs automatically when the owner goes out of scope, so files, locks and sockets close themselves. |
+| `a + b` on strings | `a + &b` moves `a` and reuses its buffer | `+` takes ownership of the left string and appends to its buffer, so `a` is unusable afterwards. `format!` leaves both untouched. |
+| `val x = obj.field` (shares) | `let x = obj.field;` **moves** the field out (or copies if `Copy`) | Reading a field by value moves it out of the struct (unless it is `Copy`), leaving the struct partly moved. Use `&obj.field` to just look at it. |
+| immutability makes sharing safe | single ownership makes mutation safe | Mutation is allowed because only one owner (or one `&mut`) can reach a value at a time, so nobody else sees it change under them. |
+| GC pauses | none: memory is freed at the drop point | Memory is freed at a point you can see in the code, where the owner's scope ends, with no collector running in the background. |
 
 ## Read
 
