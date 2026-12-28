@@ -12,9 +12,10 @@ pub fn largest_first(xs: &mut [i32]) {
     if max_i == 0 {
         return;
     }
-    let first = &mut xs[0];
-    let max = &mut xs[max_i];
-    std::mem::swap(first, max);
+    let first = xs[0];
+    let max = xs[max_i];
+    let _ = std::mem::replace(&mut xs[max_i], first);
+    let _ = std::mem::replace(&mut xs[0], max);
 }
 
 #[test]

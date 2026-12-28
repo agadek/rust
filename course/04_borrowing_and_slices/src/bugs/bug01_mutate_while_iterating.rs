@@ -8,7 +8,8 @@
 /// For every even number in `v`, appends its double to the end.
 /// `[1, 2, 3, 4]` → `[1, 2, 3, 4, 4, 8]`.
 pub fn append_doubled_evens(v: &mut Vec<i32>) {
-    for x in v.iter() {
+    let array = v.clone();
+    for x in array {
         if x % 2 == 0 {
             v.push(x * 2);
         }
