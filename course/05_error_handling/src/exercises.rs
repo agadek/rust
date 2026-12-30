@@ -19,6 +19,16 @@ pub fn sum_all(xs: &[&str]) -> Result<i64, ParseIntError> {
     Ok(z.iter().sum())
 }
 
+/// `sum_all_alt`: sum the `Result`s directly.
+///
+/// `Sum` is implemented for `Result<T, E>` when `T: Sum`, so `.sum()` on an
+/// iterator of `Result<i64, _>` stops at the first `Err` and returns it, or
+/// returns `Ok(total)`. Better than yours: no intermediate `Vec` allocation,
+/// and no `?` + `Ok(..)` re-wrapping. Scala: `xs.traverse(parse).map(_.sum)`.
+pub fn sum_all_alt(xs: &[&str]) -> Result<i64, ParseIntError> {
+    xs.iter().map(|s| s.trim().parse::<i64>()).sum()
+}
+
 // ---------------------------------------------------------------------------
 // 2. A hand-written error type, the long way (so you know what thiserror does).
 // ---------------------------------------------------------------------------
@@ -121,6 +131,52 @@ pub fn parse_config(text: &str) -> Result<Config, ConfigError> {
     Ok(Config { host: host.to_string(), port: port, workers: workers, debug: debug })
 }
 
+/// `parse_config_alt`: one pass, filling `Option`s as keys appear.
+///
+/// What is better than yours:
+/// - `split_once('=')` splits only at the first `=`, so `url = a=b` works.
+///   Yours uses `split("=")` and rejects any value containing `=`.
+/// - `lines()` also handles `\r\n`; lines are trimmed before the blank and
+///   `#` checks, so `"   "` or `"  # note"` are skipped too.
+/// - No `Vec` of pairs and no `lookup` scan per key: each line is matched on
+///   its key once. Unknown keys fall into `_ => {}`.
+/// - Errors are built with `?` right where they happen, and `Missing` comes
+///   from `ok_or` at the end: the hint's "parse into `Option`s first" shape.
+/// - Field init shorthand (`Config { port, .. }`), which clippy asks for.
+/// - No leftover `println!` and no unused `let x`.
+///
+/// One behaviour difference: a repeated key keeps the *last* value here, the
+/// *first* in yours (`find` stops at the first match). Neither is tested.
+pub fn parse_config_alt(text: &str) -> Result<Config, ConfigError> {
+    let (mut host, mut port, mut workers, mut debug) = (None, None, None, None);
+    for (i, raw) in text.lines().enumerate() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let (key, value) = line.split_once('=').ok_or(ConfigError::BadLine { line_no: i + 1 })?;
+        let (key, value) = (key.trim(), value.trim());
+        match key {
+            "host" => host = Some(value.to_string()),
+            "port" => {
+                port = Some(value.parse::<u16>().map_err(|source| ConfigError::BadNumber { key: key.into(), source })?)
+            }
+            "workers" => {
+                workers =
+                    Some(value.parse::<u8>().map_err(|source| ConfigError::BadNumber { key: key.into(), source })?)
+            }
+            "debug" => debug = Some(value.parse::<bool>().map_err(|_| ConfigError::BadBool { value: value.into() })?),
+            _ => {}
+        }
+    }
+    Ok(Config {
+        host: host.ok_or(ConfigError::Missing("host"))?,
+        port: port.ok_or(ConfigError::Missing("port"))?,
+        workers: workers.unwrap_or(1),
+        debug: debug.unwrap_or(false),
+    })
+}
+
 // ---------------------------------------------------------------------------
 // 3. Milestone M3: the kvs error type, the short way, with `thiserror`.
 // ---------------------------------------------------------------------------
@@ -182,6 +238,49 @@ impl KvStore {
         let _ = text.lines().try_for_each(|line| kv.apply(line));
         KvsResult::Ok(kv)
     }
+
+    /// `get_required_alt`: the `match` in yours just rebuilds the same
+    /// `Result`, so return the `ok_or` result directly.
+    ///
+    /// `ok_or_else` (lazy) instead of `ok_or` (eager): yours allocates the
+    /// `KeyNotFound` `String` on every call, even when the key exists.
+    /// `map(String::as_str)` turns `Option<&String>` into `Option<&str>`.
+    pub fn get_required_alt(&self, key: &str) -> KvsResult<&str> {
+        self.map.get(key).map(String::as_str).ok_or_else(|| KvsError::KeyNotFound(key.to_string()))
+    }
+
+    /// `apply_alt`: same slice patterns as yours (a good choice), two tidy-ups
+    /// in the `rm` arm:
+    /// - `*key` is already `&str`, which `HashMap<String, _>::remove` accepts
+    ///   (`String: Borrow<str>`). No `Deref` import or `<&str>::deref` needed.
+    /// - `.map(|_| ()).ok_or_else(..)` turns `Option<String>` into
+    ///   `Result<(), _>`. Yours, `.map(|_| Ok(())).unwrap_or(Err(..))`, builds
+    ///   the `Err` (and its `String`) even when the key was found.
+    pub fn apply_alt(&mut self, line: &str) -> KvsResult<()> {
+        match line.split_whitespace().collect::<Vec<_>>().as_slice() {
+            ["set", key, value] => {
+                self.map.insert(key.to_string(), value.to_string());
+                Ok(())
+            }
+            ["rm", key] => self.map.remove(*key).map(|_| ()).ok_or_else(|| KvsError::KeyNotFound(key.to_string())),
+            [] => Ok(()),
+            _ => Err(KvsError::UnknownCommand(line.to_string())),
+        }
+    }
+
+    /// `load_alt`: **fixes a bug in yours.** `let _ = ...try_for_each(..)`
+    /// discards the error, so a file with a bad line still returns `Ok` with
+    /// the commands applied so far. The doc says "stopping at the first
+    /// error", which means *returning* it. A plain `for` with `?` does that
+    /// (as would `try_for_each(..)?`). The test `kvs_load_stops_at_first_error`
+    /// below fails for `load` and passes for `load_alt`.
+    pub fn load_alt(path: &Path) -> KvsResult<KvStore> {
+        let mut kv = KvStore::default();
+        for line in std::fs::read_to_string(path)?.lines() {
+            kv.apply_alt(line)?;
+        }
+        Ok(kv)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -197,6 +296,9 @@ pub fn port_from_file(path: &Path) -> anyhow::Result<u16> {
     let cfg = parse_config(&text).with_context(|| format!("parsing config {}", path.display()))?;
     Ok(cfg.port)
 }
+// No `port_from_file_alt`: yours is the intended solution. `with_context`
+// (lazy, a closure) is the right pick over `context` (eager) because the
+// message is built with `format!`.
 
 #[cfg(test)]
 mod tests {
@@ -289,5 +391,75 @@ mod tests {
 
         let err = port_from_file(Path::new("/nope.conf")).unwrap_err();
         assert_eq!(err.to_string(), "reading config /nope.conf");
+    }
+
+    // --- Alternatives -------------------------------------------------------
+
+    #[test]
+    fn sums_alt() {
+        assert_eq!(sum_all_alt(&["1", " 2", "3 "]), Ok(6));
+        assert!(sum_all_alt(&["1", "two"]).is_err());
+        assert_eq!(sum_all_alt(&[]), Ok(0));
+    }
+
+    #[test]
+    fn parses_config_alt() {
+        let text = "# demo\nhost = example.com\n\nport=8080\nworkers = 4\ndebug = true\ncolor = blue\n";
+        let cfg = parse_config_alt(text).unwrap();
+        assert_eq!(cfg, Config { host: "example.com".into(), port: 8080, workers: 4, debug: true });
+        let cfg = parse_config_alt("host=a\nport=1").unwrap();
+        assert_eq!((cfg.workers, cfg.debug), (1, false));
+    }
+
+    #[test]
+    fn config_errors_alt() {
+        assert_eq!(parse_config_alt("host=a\nport=1\noops"), Err(ConfigError::BadLine { line_no: 3 }));
+        assert_eq!(parse_config_alt("host=a"), Err(ConfigError::Missing("port")));
+        assert_eq!(parse_config_alt("port=1"), Err(ConfigError::Missing("host")));
+        assert_eq!(parse_config_alt("host=a\nport=1\ndebug=yes"), Err(ConfigError::BadBool { value: "yes".into() }));
+        let err = parse_config_alt("host=a\nport=1\nworkers=999").unwrap_err();
+        assert!(matches!(err, ConfigError::BadNumber { ref key, .. } if key == "workers"));
+        let err = parse_config_alt("host=a\nport=x").unwrap_err();
+        assert_eq!(err.to_string(), "invalid number for port: invalid digit found in string");
+    }
+
+    /// What `parse_config_alt` handles and `parse_config` rejects.
+    #[test]
+    fn config_alt_edge_cases() {
+        let text = "host = a=b\r\nport = 1\r\n   \r\n  # indented comment\r\n";
+        assert_eq!(parse_config_alt(text).unwrap().host, "a=b");
+        assert!(parse_config(text).is_err());
+    }
+
+    #[test]
+    fn kvs_errors_alt() {
+        let mut kv = KvStore::default();
+        kv.apply_alt("set a 1").unwrap();
+        assert_eq!(kv.get_required_alt("a").unwrap(), "1");
+        assert!(matches!(kv.get_required_alt("b"), Err(KvsError::KeyNotFound(k)) if k == "b"));
+        assert!(matches!(kv.apply_alt("rm b"), Err(KvsError::KeyNotFound(_))));
+        let err = kv.apply_alt("drop a").unwrap_err();
+        assert_eq!(err.to_string(), "unknown command: drop a");
+        kv.apply_alt("rm a").unwrap();
+        assert!(kv.get_required_alt("a").is_err());
+    }
+
+    #[test]
+    fn kvs_load_alt() {
+        let path = temp_file("cmds_alt", "set a 1\nset b 2\n\nrm a\n");
+        let kv = KvStore::load_alt(&path).unwrap();
+        assert_eq!(kv.get_required_alt("b").unwrap(), "2");
+        assert!(kv.get_required_alt("a").is_err());
+        let missing = KvStore::load_alt(Path::new("/definitely/not/here"));
+        assert!(matches!(missing, Err(KvsError::Io(_))));
+    }
+
+    /// The bug in `load`: a bad line must make the whole load fail.
+    #[test]
+    fn kvs_load_stops_at_first_error() {
+        let path = temp_file("cmds_bad", "set a 1\ndrop a\nset b 2\n");
+        assert!(matches!(KvStore::load_alt(&path), Err(KvsError::UnknownCommand(l)) if l == "drop a"));
+        // `load` swallows the error and returns Ok. Uncomment to see it fail:
+        // assert!(KvStore::load(&path).is_err());
     }
 }

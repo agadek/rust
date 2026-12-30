@@ -20,6 +20,9 @@ pub fn parse_header(line: &str) -> Result<(String, String), HeaderError> {
     }
     Ok((name.to_string(), value.trim().to_string()))
 }
+// bug03: no `_alt`. Yours is exactly the intended fix: `ok_or(..)?` turns the
+// `None` into the `MissingColon` error instead of a panic. `ok_or` (eager) is
+// fine here because the error is a plain enum variant with nothing to build.
 
 #[test]
 fn headers() {
