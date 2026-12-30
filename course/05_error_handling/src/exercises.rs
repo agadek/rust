@@ -1,11 +1,12 @@
 //! Implementation exercises for step 05: `Result`, `?`, custom error types,
 //! `From` conversions, `thiserror` and `anyhow`, and milestone M3.
 
+use anyhow::Context;
 use std::collections::HashMap;
 use std::fmt;
 use std::num::ParseIntError;
+use std::ops::Deref;
 use std::path::Path;
-
 // ---------------------------------------------------------------------------
 // 1. Collecting Results (Scala: `traverse` / `sequence`).
 // ---------------------------------------------------------------------------
@@ -14,7 +15,8 @@ use std::path::Path;
 /// One line is enough: `collect::<Result<Vec<_>, _>>()` or `.sum()` directly
 /// on an iterator of `Result`s.
 pub fn sum_all(xs: &[&str]) -> Result<i64, ParseIntError> {
-    todo!("implement me")
+    let z = xs.iter().map(|s| s.trim().parse::<i64>()).collect::<Result<Vec<_>, _>>()?;
+    Ok(z.iter().sum())
 }
 
 // ---------------------------------------------------------------------------
@@ -48,7 +50,12 @@ pub enum ConfigError {
 /// - `invalid bool: yes`
 impl fmt::Display for ConfigError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        todo!("implement me")
+        match self {
+            ConfigError::BadLine { line_no } => write!(f, "line {}: expected key=value", line_no),
+            ConfigError::Missing(key) => write!(f, "missing key: {}", key),
+            ConfigError::BadNumber { key, source } => write!(f, "invalid number for {}: {}", key, source),
+            ConfigError::BadBool { value } => write!(f, "invalid bool: {}", value),
+        }
     }
 }
 
@@ -56,7 +63,10 @@ impl fmt::Display for ConfigError {
 /// inner `ParseIntError` for `BadNumber`, `None` otherwise.
 impl std::error::Error for ConfigError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        todo!("implement me")
+        match self {
+            ConfigError::BadNumber { source, .. } => Some(source),
+            _ => None,
+        }
     }
 }
 
@@ -76,7 +86,39 @@ impl std::error::Error for ConfigError {
 /// Hint: parse into `Option`s first, then use `ok_or(ConfigError::Missing(..))?`.
 /// For numbers, `map_err(|source| ConfigError::BadNumber { key: .., source })?`.
 pub fn parse_config(text: &str) -> Result<Config, ConfigError> {
-    todo!("implement me")
+    fn read_line(text: &str, line_number: usize) -> Result<(&str, &str), ConfigError> {
+        let z: Vec<&str> = text.split("=").collect();
+        println!("{:?}", z);
+        match z.as_slice() {
+            [key, value] if !value.is_empty() => Ok(((*key).trim(), (*value).trim())),
+            e => Err(ConfigError::BadLine { line_no: line_number }),
+        }
+    }
+
+    let splited = text
+        .split('\n')
+        .enumerate()
+        .filter(|(s, line)| !line.is_empty() && !line.starts_with('#'))
+        .map(|(index, line)| read_line(line, index + 1))
+        .collect::<Result<Vec<_>, _>>()?;
+
+    fn lookup<'a>(pairs: &[(&str, &'a str)], key: &str) -> Option<&'a str> {
+        pairs.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
+    }
+
+    let host = lookup(&splited, "host").ok_or(ConfigError::Missing("host"))?;
+    let port = lookup(&splited, "port").ok_or(ConfigError::Missing("port"))?;
+    let port = port.parse::<u16>().map_err(|source| ConfigError::BadNumber { key: "port".into(), source })?;
+    let x = "42".parse::<u8>().ok();
+    let workers = lookup(&splited, "workers");
+    let workers = workers.map_or_else(
+        || Ok(1),
+        |m| m.parse::<u8>().map_err(|e| ConfigError::BadNumber { key: "workers".into(), source: e }),
+    )?;
+    let debug = lookup(&splited, "debug");
+    let debug =
+        debug.map_or_else(|| Ok(false), |m| m.parse::<bool>().map_err(|e| ConfigError::BadBool { value: m.into() }))?;
+    Ok(Config { host: host.to_string(), port: port, workers: workers, debug: debug })
 }
 
 // ---------------------------------------------------------------------------
@@ -108,20 +150,37 @@ pub struct KvStore {
 impl KvStore {
     /// Like a real `get`, but missing keys are an error.
     pub fn get_required(&self, key: &str) -> KvsResult<&str> {
-        todo!("implement me")
+        match self.map.get(key).ok_or(KvsError::KeyNotFound(key.into())) {
+            Ok(value) => Ok(value),
+            Err(err) => Err(err),
+        }
     }
 
     /// Applies one command line: `set k v` or `rm k`. Anything else is
     /// `UnknownCommand(line)`. Removing a missing key is `KeyNotFound`.
     pub fn apply(&mut self, line: &str) -> KvsResult<()> {
-        todo!("implement me")
+        let splited: Vec<&str> = line.split_whitespace().collect::<Vec<_>>();
+        match splited.as_slice() {
+            ["set", key, value] => {
+                self.map.insert(key.to_string(), value.to_string());
+                Ok(())
+            }
+            ["rm", key] => {
+                self.map.remove(<&str>::deref(key)).map(|_| Ok(())).unwrap_or(Err(KvsError::KeyNotFound((*key).into())))
+            }
+            [] => Ok(()),
+            _ => Err(KvsError::UnknownCommand(line.into())),
+        }
     }
 
     /// Reads a file of command lines and applies them all, stopping at the
     /// first error. `std::fs::read_to_string(path)?` converts `io::Error`
     /// into `KvsError::Io` automatically thanks to `#[from]`.
     pub fn load(path: &Path) -> KvsResult<KvStore> {
-        todo!("implement me")
+        let mut kv = KvStore::default();
+        let text = std::fs::read_to_string(path)?;
+        let _ = text.lines().try_for_each(|line| kv.apply(line));
+        KvsResult::Ok(kv)
     }
 }
 
@@ -134,8 +193,9 @@ impl KvStore {
 /// `parsing config <path>`. Use `anyhow::Context`:
 /// `std::fs::read_to_string(path).with_context(|| format!(..))?`.
 pub fn port_from_file(path: &Path) -> anyhow::Result<u16> {
-    use anyhow::Context;
-    todo!("implement me")
+    let text = std::fs::read_to_string(path).with_context(|| format!("reading config {}", path.display()))?;
+    let cfg = parse_config(&text).with_context(|| format!("parsing config {}", path.display()))?;
+    Ok(cfg.port)
 }
 
 #[cfg(test)]
@@ -220,6 +280,10 @@ mod tests {
 
         let bad = temp_file("bad.conf", "host=a");
         let err = port_from_file(&bad).unwrap_err();
+        println!("{:?}", bad);
+        println!("{:?}", err);
+        println!("{:?}", err.to_string());
+        println!("{:?}", err.root_cause().to_string());
         assert!(err.to_string().starts_with("parsing config"), "{err}");
         assert_eq!(err.root_cause().to_string(), "missing key: port");
 
