@@ -36,6 +36,38 @@ pub fn parse_percent(s: &str) -> Result<i64, AppError> {
     Ok(n)
 }
 
+/// Alternative to `AppError` + `parse_percent`, with thiserror.
+///
+/// Your fix is exactly right. This shows the same thing in a shorter form:
+/// `#[error("..")]` writes `Display`, the derive writes `std::error::Error`
+/// (including `source()`, which your hand-written impl leaves as `None`), and
+/// `#[from]` writes the `From<ParseIntError>` impl you added by hand.
+#[derive(Debug, PartialEq, thiserror::Error)]
+pub enum AppErrorAlt {
+    #[error("not a number: {0}")]
+    BadNumber(#[from] ParseIntError),
+    #[error("{0} is out of range")]
+    OutOfRange(i64),
+}
+
+pub fn parse_percent_alt(s: &str) -> Result<i64, AppErrorAlt> {
+    let n = s.parse::<i64>()?;
+    if !(0..=100).contains(&n) {
+        return Err(AppErrorAlt::OutOfRange(n));
+    }
+    Ok(n)
+}
+
+#[test]
+fn percents_alt() {
+    use std::error::Error;
+    assert_eq!(parse_percent_alt("42"), Ok(42));
+    assert_eq!(parse_percent_alt("142"), Err(AppErrorAlt::OutOfRange(142)));
+    let err = parse_percent_alt("x").unwrap_err();
+    assert_eq!(err.to_string(), "not a number: invalid digit found in string");
+    assert!(err.source().is_some());
+}
+
 #[test]
 fn percents() {
     assert_eq!(parse_percent("42"), Ok(42));
