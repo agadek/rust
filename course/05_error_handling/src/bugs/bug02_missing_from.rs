@@ -23,11 +23,36 @@ impl fmt::Display for AppError {
 }
 
 impl std::error::Error for AppError {}
-
+impl From<ParseIntError> for AppError {
+    fn from(e: ParseIntError) -> Self {
+        AppError::BadNumber(e)
+    }
+}
 pub fn parse_percent(s: &str) -> Result<i64, AppError> {
     let n = s.parse::<i64>()?;
     if !(0..=100).contains(&n) {
         return Err(AppError::OutOfRange(n));
+    }
+    Ok(n)
+}
+
+/// bug02: yours is exactly the intended fix (a hand-written `From` impl).
+/// The other option the header mentions: with thiserror, `#[from]` generates
+/// that `From` impl, `#[error(..)]` generates `Display`, and the derive adds
+/// `Error` (with `source()` pointing at the inner `ParseIntError`, which the
+/// hand-written `impl std::error::Error for AppError {}` doesn't do).
+#[derive(Debug, PartialEq, thiserror::Error)]
+pub enum AppErrorAlt {
+    #[error("not a number: {0}")]
+    BadNumber(#[from] ParseIntError),
+    #[error("{0} is out of range")]
+    OutOfRange(i64),
+}
+
+pub fn parse_percent_alt(s: &str) -> Result<i64, AppErrorAlt> {
+    let n = s.parse::<i64>()?;
+    if !(0..=100).contains(&n) {
+        return Err(AppErrorAlt::OutOfRange(n));
     }
     Ok(n)
 }
@@ -37,4 +62,14 @@ fn percents() {
     assert_eq!(parse_percent("42"), Ok(42));
     assert_eq!(parse_percent("142"), Err(AppError::OutOfRange(142)));
     assert!(matches!(parse_percent("x"), Err(AppError::BadNumber(_))));
+}
+
+#[test]
+fn percents_alt() {
+    use std::error::Error;
+    assert_eq!(parse_percent_alt("42"), Ok(42));
+    assert_eq!(parse_percent_alt("142"), Err(AppErrorAlt::OutOfRange(142)));
+    let err = parse_percent_alt("x").unwrap_err();
+    assert_eq!(err.to_string(), "not a number: invalid digit found in string");
+    assert!(err.source().is_some());
 }

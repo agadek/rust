@@ -13,13 +13,16 @@ pub enum HeaderError {
 
 /// Parses an HTTP-style header line `"Name: value"`.
 pub fn parse_header(line: &str) -> Result<(String, String), HeaderError> {
-    let (name, value) = line.split_once(':').unwrap();
+    let (name, value) = line.split_once(':').ok_or(HeaderError::MissingColon)?;
     let name = name.trim();
     if name.is_empty() {
         return Err(HeaderError::EmptyName);
     }
     Ok((name.to_string(), value.trim().to_string()))
 }
+// bug03: no `_alt`. Yours is exactly the intended fix: `ok_or(..)?` turns the
+// `None` into the `MissingColon` error instead of a panic. `ok_or` (eager) is
+// fine here because the error is a plain enum variant with nothing to build.
 
 #[test]
 fn headers() {
