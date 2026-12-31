@@ -136,7 +136,7 @@ pub fn parse_config(text: &str) -> Result<Config, ConfigError> {
 /// What is better than yours:
 /// - `split_once('=')` splits only at the first `=`, so `url = a=b` works.
 ///   Yours uses `split("=")` and rejects any value containing `=`.
-/// - `lines()` also handles `\r\n`; lines are trimmed before the blank and
+/// - `lines()` also handles `\r\n`; lines are trimmed before the blank andx§
 ///   `#` checks, so `"   "` or `"  # note"` are skipped too.
 /// - No `Vec` of pairs and no `lookup` scan per key: each line is matched on
 ///   its key once. Unknown keys fall into `_ => {}`.
