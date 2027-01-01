@@ -15,15 +15,23 @@ pub struct Point {
     pub y: i32,
 }
 
-impl fmt::Display for Vec<Point> {
+pub struct Printer(Vec<Point>);
+
+impl From<Vec<Point>> for Printer {
+    fn from(t: Vec<Point>) -> Self {
+        Printer(t)
+    }
+}
+
+impl fmt::Display for Printer {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let parts: Vec<String> = self.iter().map(|p| format!("({}, {})", p.x, p.y)).collect();
+        let parts: Vec<String> = self.0.iter().map(|p| format!("({}, {})", p.x, p.y)).collect();
         write!(f, "{}", parts.join(" -> "))
     }
 }
 
 pub fn render(points: Vec<Point>) -> String {
-    points.to_string()
+    Printer::from(points).to_string()
 }
 
 #[test]

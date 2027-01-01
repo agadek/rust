@@ -5,7 +5,6 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::ops::{Add, Mul, Neg};
-
 // ---------------------------------------------------------------------------
 // 1. Monoid: a typeclass, Rust style.
 //
@@ -23,29 +22,31 @@ pub trait Monoid {
 
 impl Monoid for i64 {
     fn empty() -> Self {
-        todo!("implement me")
+        0
     }
     fn combine(self, other: Self) -> Self {
-        todo!("implement me")
+        self + other
     }
 }
 
 impl Monoid for String {
     fn empty() -> Self {
-        todo!("implement me")
+        String::new()
     }
     fn combine(mut self, other: Self) -> Self {
-        todo!("implement me")
+        self.push_str(&other);
+        self
     }
 }
 
 /// Any `Vec<T>` is a monoid under concatenation (a generic impl).
 impl<T> Monoid for Vec<T> {
     fn empty() -> Self {
-        todo!("implement me")
+        Vec::<T>::new()
     }
     fn combine(mut self, other: Self) -> Self {
-        todo!("implement me")
+        self.extend(other);
+        self
     }
 }
 
@@ -54,10 +55,14 @@ impl<T> Monoid for Vec<T> {
 /// `given [A: Monoid]: Monoid[Option[A]]`.
 impl<M: Monoid> Monoid for Option<M> {
     fn empty() -> Self {
-        todo!("implement me")
+        None
     }
     fn combine(self, other: Self) -> Self {
-        todo!("implement me")
+        match (self, other) {
+            (None, other) => other,
+            (a, None) => a,
+            (Some(a), Some(b)) => Some(a.combine(b)),
+        }
     }
 }
 
@@ -68,17 +73,17 @@ pub struct Max(pub i64);
 
 impl Monoid for Max {
     fn empty() -> Self {
-        todo!("implement me")
+        Max(i64::MAX)
     }
     fn combine(self, other: Self) -> Self {
-        todo!("implement me")
+        Max(self.0.max(other.0))
     }
 }
 
 /// Folds any iterable of monoids. `I: IntoIterator<Item = M>` accepts a
 /// `Vec<M>`, an array, or any iterator.
 pub fn combine_all<M: Monoid, I: IntoIterator<Item = M>>(items: I) -> M {
-    todo!("implement me")
+    items.into_iter().reduce(|m, n| m.combine(n)).unwrap_or(M::empty())
 }
 
 // ---------------------------------------------------------------------------
@@ -103,35 +108,35 @@ pub struct Square {
 
 impl Shape for Circle {
     fn area(&self) -> f64 {
-        todo!("implement me")
+        std::f64::consts::PI * self.r.powf(2.0)
     }
     fn name(&self) -> String {
-        todo!("implement me")
+        String::from("circle")
     }
 }
 
 /// Override `describe` here: squares describe themselves as `square 2x2`.
 impl Shape for Square {
     fn area(&self) -> f64 {
-        todo!("implement me")
+        self.side.powf(2.0)
     }
     fn name(&self) -> String {
-        todo!("implement me")
+        String::from("square")
     }
     fn describe(&self) -> String {
-        todo!("implement me")
+        format!("{} {}x{}", self.name(), self.side, self.side)
     }
 }
 
 /// Dynamic dispatch: a heterogeneous list, like `List[Shape]` in Scala.
 pub fn total_area(shapes: &[Box<dyn Shape>]) -> f64 {
-    todo!("implement me")
+    shapes.iter().map(|s| s.area()).sum()
 }
 
 /// Static dispatch: one concrete `S` per call site, monomorphized.
 /// Returns the shape with the largest area.
 pub fn largest<S: Shape>(shapes: &[S]) -> Option<&S> {
-    todo!("implement me")
+    shapes.iter().max_by(|a, b| a.area().total_cmp(&b.area()))
 }
 
 // ---------------------------------------------------------------------------
@@ -147,7 +152,7 @@ pub struct Vec2 {
 impl Add for Vec2 {
     type Output = Vec2;
     fn add(self, rhs: Vec2) -> Vec2 {
-        todo!("implement me")
+        Vec2 { x: self.x + rhs.x, y: self.y + rhs.y }
     }
 }
 
@@ -155,21 +160,21 @@ impl Add for Vec2 {
 impl Mul<f64> for Vec2 {
     type Output = Vec2;
     fn mul(self, k: f64) -> Vec2 {
-        todo!("implement me")
+        Vec2 { x: self.x * k, y: self.y * k }
     }
 }
 
 impl Neg for Vec2 {
     type Output = Vec2;
     fn neg(self) -> Vec2 {
-        todo!("implement me")
+        Vec2 { x: -self.x, y: -self.y }
     }
 }
 
 /// Formats as `(x, y)`.
 impl fmt::Display for Vec2 {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        todo!("implement me")
+        format!("({}, {})", self.x, self.y).fmt(f)
     }
 }
 
@@ -183,7 +188,7 @@ pub struct Rgb(pub u8, pub u8, pub u8);
 /// `(255, 0, 0).into()` → `Rgb(255, 0, 0)`.
 impl From<(u8, u8, u8)> for Rgb {
     fn from(t: (u8, u8, u8)) -> Self {
-        todo!("implement me")
+        Rgb(t.0, t.1, t.2)
     }
 }
 
@@ -192,7 +197,13 @@ impl From<(u8, u8, u8)> for Rgb {
 impl TryFrom<&str> for Rgb {
     type Error = ();
     fn try_from(s: &str) -> Result<Self, Self::Error> {
-        todo!("implement me")
+        if s.len() < 7 {
+            return Err(());
+        }
+        let a = u8::from_str_radix(&s[1..=2], 16).map_err(|_| ())?;
+        let b = u8::from_str_radix(&s[3..=4], 16).map_err(|_| ())?;
+        let c = u8::from_str_radix(&s[5..=6], 16).map_err(|_| ())?;
+        Ok(Rgb(a, b, c))
     }
 }
 
@@ -224,7 +235,34 @@ impl<T> Stack<T> {
 /// the right). This impl exists for `Stack<i32>` but not `Stack<Vec<i32>>`.
 impl<T: fmt::Display> fmt::Display for Stack<T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        todo!("implement me")
+        write!(f, "[")?;
+        for (i, item) in self.items.iter().enumerate() {
+            if i > 0 {
+                write!(f, ", ")?;
+            }
+            write!(f, "{}", item)?;
+        }
+        write!(f, ">")
+    }
+}
+
+impl<T: fmt::Display> Stack<T> {
+    /// `fmt_alt`: the loop as a fold. The accumulator is the *separator* to
+    /// print before the next item: `""` for the first, `", "` after that, so
+    /// no index or `if i > 0` is needed.
+    ///
+    /// `try_fold`, not `fold`: each `write!` returns `fmt::Result`, and
+    /// `try_fold` stops at the first `Err` (like `?` in the loop). Plain
+    /// `fold` would have to thread a `Result` through and keep iterating:
+    /// `fold(Ok(""), |acc, x| acc.and_then(|sep| write!(..).map(|()| ", ")))`.
+    /// Scala: `items.foldLeft("")((sep, x) => { out.append(sep + x); ", " })`.
+    ///
+    /// (A type can only have one `Display` impl, so this is a plain method;
+    /// see the `stacks_fmt_alt` test for how to call it.)
+    pub fn fmt_alt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "[")?;
+        self.items.iter().try_fold("", |sep, item| write!(f, "{sep}{item}").map(|()| ", "))?;
+        write!(f, ">")
     }
 }
 
@@ -253,31 +291,31 @@ pub struct SortedEngine {
 
 impl KvsEngine for HashEngine {
     fn set(&mut self, key: String, value: String) {
-        todo!("implement me")
+        self.map.insert(key, value);
     }
     fn get(&self, key: &str) -> Option<String> {
-        todo!("implement me")
+        self.map.get(key).cloned()
     }
     fn remove(&mut self, key: &str) -> bool {
-        todo!("implement me")
+        self.map.remove(key).is_some()
     }
     fn keys(&self) -> Vec<String> {
-        todo!("implement me")
+        self.map.keys().cloned().collect::<Vec<String>>()
     }
 }
 
 impl KvsEngine for SortedEngine {
     fn set(&mut self, key: String, value: String) {
-        todo!("implement me")
+        self.map.insert(key, value);
     }
     fn get(&self, key: &str) -> Option<String> {
-        todo!("implement me")
+        self.map.get(key).cloned()
     }
     fn remove(&mut self, key: &str) -> bool {
-        todo!("implement me")
+        self.map.remove(key).is_some()
     }
     fn keys(&self) -> Vec<String> {
-        todo!("implement me")
+        self.map.keys().cloned().collect::<Vec<String>>()
     }
 }
 
@@ -285,7 +323,25 @@ impl KvsEngine for SortedEngine {
 /// returns the result of every `get` in order. Works with both engines
 /// without knowing which one it has. (Ignore malformed lines.)
 pub fn run_script<E: KvsEngine>(engine: &mut E, script: &str) -> Vec<Option<String>> {
-    todo!("implement me")
+    let script = script
+        .lines()
+        .map(|l| l.trim().split(' ').collect::<Vec<_>>())
+        .filter(|elem| elem.len() >= 2)
+        .collect::<Vec<_>>();
+    println!("Running script:{:?}", script);
+
+    let mut result = Vec::new();
+
+    script.into_iter().for_each(|line| match line[..] {
+        ["get", key] => result.push(engine.get(key)),
+        ["set", key, value] => engine.set(key.to_string(), value.to_string()),
+        ["rm", key] => {
+            engine.remove(key);
+        }
+        _ => println!("malformed line: {:?}", line),
+    });
+
+    result
 }
 
 #[cfg(test)]
@@ -342,6 +398,27 @@ mod tests {
         assert_eq!(s.to_string(), "[1, 2, 3>");
         assert_eq!(s.pop(), Some(3));
         assert_eq!(s.peek(), Some(&2));
+    }
+
+    #[test]
+    fn stacks_fmt_alt() {
+        // `fmt_alt` needs a `Formatter`, which only the formatting machinery
+        // creates, so wrap the stack in a type whose `Display` calls it.
+        struct Alt<'a>(&'a Stack<i32>);
+        impl fmt::Display for Alt<'_> {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                self.0.fmt_alt(f)
+            }
+        }
+
+        let mut s = Stack::new();
+        assert_eq!(Alt(&s).to_string(), "[>");
+        s.push(1);
+        assert_eq!(Alt(&s).to_string(), "[1>");
+        s.push(2);
+        s.push(3);
+        assert_eq!(Alt(&s).to_string(), "[1, 2, 3>");
+        assert_eq!(Alt(&s).to_string(), s.to_string());
     }
 
     #[test]
