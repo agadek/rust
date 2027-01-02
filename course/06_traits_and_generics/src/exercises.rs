@@ -73,7 +73,7 @@ pub struct Max(pub i64);
 
 impl Monoid for Max {
     fn empty() -> Self {
-        Max(i64::MAX)
+        Max(i64::MIN)
     }
     fn combine(self, other: Self) -> Self {
         Max(self.0.max(other.0))
@@ -83,7 +83,8 @@ impl Monoid for Max {
 /// Folds any iterable of monoids. `I: IntoIterator<Item = M>` accepts a
 /// `Vec<M>`, an array, or any iterator.
 pub fn combine_all<M: Monoid, I: IntoIterator<Item = M>>(items: I) -> M {
-    items.into_iter().reduce(|m, n| m.combine(n)).unwrap_or(M::empty())
+    // items.into_iter().reduce(|m, n| m.combine(n)).unwrap_or(M::empty())
+    items.into_iter().fold(M::empty(), M::combine)
 }
 
 // ---------------------------------------------------------------------------
@@ -197,12 +198,16 @@ impl From<(u8, u8, u8)> for Rgb {
 impl TryFrom<&str> for Rgb {
     type Error = ();
     fn try_from(s: &str) -> Result<Self, Self::Error> {
-        if s.len() < 7 {
+        if !s.starts_with("#") || !s.is_ascii() {
             return Err(());
         }
-        let a = u8::from_str_radix(&s[1..=2], 16).map_err(|_| ())?;
-        let b = u8::from_str_radix(&s[3..=4], 16).map_err(|_| ())?;
-        let c = u8::from_str_radix(&s[5..=6], 16).map_err(|_| ())?;
+        let s = s.strip_prefix('#').unwrap_or(s);
+        if s.len() != 6 {
+            return Err(());
+        }
+        let a = u8::from_str_radix(&s[0..=1], 16).map_err(|_| ())?;
+        let b = u8::from_str_radix(&s[2..=3], 16).map_err(|_| ())?;
+        let c = u8::from_str_radix(&s[4..=5], 16).map_err(|_| ())?;
         Ok(Rgb(a, b, c))
     }
 }
